@@ -1,0 +1,13 @@
+# Paths are relative to this file or absolute.
+output: runs/finding1
+base: assets/base
+earlier:
+  - {step: 50, path: assets/step50/actor/huggingface}
+checkpoints:
+  P: {step: 100, path: assets/step100/actor/huggingface}
+  G: {step: 150, path: assets/step150/actor/huggingface}
+  D: {step: 200, path: assets/step200/actor/huggingface}
+datasets:
+  MATH500: assets/data/math-500-verl.parquet
+  AIME2024: assets/data/aime-2024-verl.parquet
+  AIME2025: assets/data/aime-2025-verl.parquet
