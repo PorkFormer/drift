@@ -53,3 +53,20 @@ python analysis/worker.py E0B0W1 --smoke
 共享 E/H 在总能量中计一次。层区间与投影分组有重叠，各自解读。bootstrap 在每个面板内按题有放回抽样 10000 次，保留该题的所有种子与条件，报告百分位 95% CI。退化头的平均正效应与 B×W 的正向差中差分别检验平均收益和 Backbone 特定补偿。
 
 打分器沿用 verl 的 math_dapo.py，保留上游版权声明与 [Apache 2.0 许可证](third_party/verl-LICENSE)。
+
+## Phase II · E/H 与 Backbone
+
+Phase II 复用同一配置、面板、打分器和请求种子。示例对应 B256 的 S150、S200、S250、S300；补齐配置中的 `phase2.later`，先执行 `python analysis/panel.py`。本实验中 B64、B128 未训练。以下命令从仓库根目录执行；GPU 阶段放在调度器分配内，每个进程使用一张卡。结果写入配置的 `output/phase2/`。
+
+| 分析 | 入口和产物 |
+|---|---|
+| E1 自然绑权移植及角色拆分 | `python -m phase2.conditions` 列出 16 组参数；逐行传给 `python -m phase2.evaluate`，将逐题原始生成写入 generations/，BF16 张量来源和哈希写入 sources/。参数顺序是起点、绑权模式、输入 Embedding、输出 Head、Backbone；Final RMSNorm 随 Backbone。|
+| E2 净位移与时间一致性 | `python -m phase2.dynamics` 流式读取同轨迹 checkpoint，以 FP32 差分、FP64 累积得到 b256_direct.csv。随后运行 `python -m phase2.plot_dynamics`。图的横轴为 checkpoint step，跨窗口比较需结合实际 Adam 更新计数。|
+| 固定面板 | `python -m phase2.pilot_panel` 从 MATH128 固定抽取 8 题，由 S150 每题采样 8 次，写出 pilot/fixed.json，含原始 token、mask、reward、advantage。|
+| E3 插值与 logits 分解 | 固定面板就绪后运行 `python -m phase2.geometry`。输出 3×3 网格、中心半宽 0.25 的额外四点、完整词表 KL 与 logits 分解的 Gram 矩阵。另用 `python -m phase2.grid_generate` 评测三个非角点的自由生成。|
+| E4 梯度传播与聚合 | 在同一面板分别运行 `python -m phase2.gradients natural STEP`（150、200、250、300）及 `python -m phase2.gradients crossed STEP`（150、300）。每个条件保存原始测量。局部目标使用共同 token 分母，梯度路径分解包含原生 tied autograd 对照。|
+| 汇总 | E1 和网格自由生成完成后运行 `python -m phase2.summarize`，输出六项生成指标、题级配对区间与交互图。geometry 和全部 gradients 任务完成后运行 `python -m phase2.mechanism_results`，输出二维曲面、有限差分曲率、logits 方向关系和逐层传播曲线。|
+
+例如，`python -m phase2.evaluate 150 tied 1 1 0` 在 S150 Backbone 上移入 S300 的共享 E/H。将模式改为 `split` 会分别构造输入与输出权重。同一条件可根据已落盘的题号和种子继续生成。每个输出目录对应一套固定的 checkpoint、面板与协议。resources/ 记录阶段耗时及当前进程 PyTorch CUDA 分配器峰值；GPU-hours 使用实际调度分配时长计算。
+
+运行 `python -m phase2.report` 从已完成的分析表生成 `finding1_phase2_report.md`。效应表中的概率差以 0–1 为单位。

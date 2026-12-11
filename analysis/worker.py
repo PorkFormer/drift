@@ -41,13 +41,15 @@ def fingerprint(x):
     ).hexdigest()
 
 
-def build(condition, dest):
-    for p in paths["G"].iterdir():
+def build(
+    condition, dest, *, sources=paths, select=origin, output=HERE, tied_output=False
+):
+    for p in sources["G"].iterdir():
         if p.suffix in (".json", ".jinja") and not p.name.endswith(".index.json"):
             shutil.copyfile(p, dest / p.name)
     c = json.loads((dest / "config.json").read_text())
     tied = c["tie_word_embeddings"]
-    c["tie_word_embeddings"] = False
+    c["tie_word_embeddings"] = tied_output
     # Old vLLM config inspection also expects a numeric BOS and legacy rope_theta.
     tok = AutoTokenizer.from_pretrained(dest)
     c["bos_token_id"] = c.get("bos_token_id") or tok.eos_token_id
@@ -70,13 +72,28 @@ def build(condition, dest):
         size = 0
 
     with ExitStack() as stack:
-        h = {r: tensors(paths[r], stack) for r in "GD"}
+        h = {r: tensors(sources[r], stack) for r in "GD"}
         assert set(h["G"]) == set(h["D"])
-        keys = set(h["G"]) | {"lm_head.weight"}
+        keys = set(h["G"])
+        if tied_output:
+            assert tied and "lm_head.weight" not in keys
+            assert select(condition, "lm_head.weight") == select(
+                condition, "model.embed_tokens.weight"
+            )
+        else:
+            keys.add("lm_head.weight")
         for k in sorted(keys):
-            src = origin(condition, k)
+            src = select(condition, k)
             sk = "model.embed_tokens.weight" if tied and k == "lm_head.weight" else k
-            a = h[src][sk].get_tensor(sk).bfloat16().contiguous()
+            if isinstance(src, float):
+                a = torch.lerp(
+                    h["G"][sk].get_tensor(sk).float(),
+                    h["D"][sk].get_tensor(sk).float(),
+                    src,
+                )
+            else:
+                a = h[src][sk].get_tensor(sk)
+            a = a.bfloat16().contiguous()
             chunk[k] = a
             manifest[k] = dict(role=src, source_key=sk, bf16_sha256=fingerprint(a))
             size += a.numel() * 2
@@ -90,14 +107,14 @@ def build(condition, dest):
         with safe_open(str(dest / file), framework="pt") as f:
             for k in f.keys():
                 assert fingerprint(f.get_tensor(k)) == manifest[k]["bf16_sha256"]
-    (HERE / "sources").mkdir(exist_ok=True)
-    (HERE / "sources" / f"{condition}.json").write_text(json.dumps(manifest))
+    (output / "sources").mkdir(exist_ok=True)
+    (output / "sources" / f"{condition}.json").write_text(json.dumps(manifest))
     if condition in ("E0B0W0", "E1B1W1"):
-        role = origin(condition, "lm_head.weight")
+        role = select(condition, "lm_head.weight")
         ids = torch.tensor([[1, 2, 3, 4], [20, 42, 64, 7]], device="cuda")
         vals = []
         with torch.inference_mode():
-            for path in [paths[role], dest]:
+            for path in [sources[role], dest]:
                 model = AutoModelForCausalLM.from_pretrained(
                     path,
                     dtype=torch.bfloat16,
@@ -106,12 +123,14 @@ def build(condition, dest):
                 ).eval()
                 a = model.get_input_embeddings().weight
                 b = model.get_output_embeddings().weight
-                assert (a.data_ptr() == b.data_ptr()) == (path == paths[role] and tied)
+                assert (a.data_ptr() == b.data_ptr()) == (
+                    path == sources[role] and tied
+                )
                 vals.append(model(ids).logits.cpu())
                 del model, a, b
         assert torch.equal(*vals)
         torch.cuda.empty_cache()
-        (HERE / f"equivalence_{role}.json").write_text(
+        (output / f"equivalence_{role}.json").write_text(
             json.dumps(
                 dict(
                     inputs=ids.tolist(),
@@ -142,13 +161,30 @@ def inspect_runtime(model):
     )
 
 
-def run(condition, dest, smoke):
+def run(
+    condition,
+    dest,
+    smoke,
+    *,
+    tied_output=False,
+    sources=paths,
+    select=origin,
+    output=HERE,
+    panel_file=None,
+):
     from vllm import LLM, SamplingParams
 
-    manifest = build(condition, dest)
+    manifest = build(
+        condition,
+        dest,
+        tied_output=tied_output,
+        sources=sources,
+        select=select,
+        output=output,
+    )
     tok = AutoTokenizer.from_pretrained(dest)
-    panel = json.loads((HERE / "panel.json").read_text())
-    records = HERE / "generations" / condition
+    panel = json.loads((panel_file or output / "panel.json").read_text())
+    records = output / "generations" / condition
     records.mkdir(parents=True, exist_ok=True)
     jobs = [
         (p, s)
@@ -171,9 +207,11 @@ def run(condition, dest, smoke):
     )
     checks = llm.apply_model(inspect_runtime)
     assert len(checks) == 1 and checks[0] == dict(
-        separate=True,
+        separate=not tied_output,
         embedding=manifest["model.embed_tokens.weight"]["bf16_sha256"],
-        head=manifest["lm_head.weight"]["bf16_sha256"],
+        head=manifest["model.embed_tokens.weight" if tied_output else "lm_head.weight"][
+            "bf16_sha256"
+        ],
     ), checks
     # A short request exercises decoding before these weights are evaluated.
     test = llm.generate(

@@ -11,3 +11,9 @@ datasets:
   MATH500: assets/data/math-500-verl.parquet
   AIME2024: assets/data/aime-2024-verl.parquet
   AIME2025: assets/data/aime-2025-verl.parquet
+
+# Additional HF exports from the same continuation.
+phase2:
+  later:
+    250: assets/step250/actor/huggingface
+    300: assets/step300/actor/huggingface
