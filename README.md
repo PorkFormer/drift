@@ -13,7 +13,20 @@ cp experiment.example.yaml experiment_config.yaml
 export DRIFT_CONFIG="$PWD/experiment_config.yaml"
 ```
 
-数据来自 Ottoman6324/rlvr。文件名、版本、内容哈希、题号和 verifier 哈希见 [协议锁文件](analysis/protocol.lock.json)。MATH500 用种子 42 抽取 128 题，AIME 2024 和 2025 各 30 道唯一题目。原始 prompt 经 G/D 的模板渲染并逐题检查 token 一致性。每题四个固定请求种子，最多生成 8192 tokens。
+## 数据集与评测方法
+
+| 数据集 | 在本研究中的用途 | 数据文件 |
+|---|---|---|
+| DAPO-Math-17K | B256 原始 RL 训练；Phase II 直接读取已有 checkpoint | [训练 parquet](https://huggingface.co/datasets/Ottoman6324/rlvr/blob/main/dapo_math_17k_train.parquet) |
+| MATH500 | 固定种子 42 从 500 题抽 128 题，形成 MATH128 | [评测 parquet](https://huggingface.co/datasets/Ottoman6324/rlvr/blob/main/math-500-verl.parquet) · [上游题库](https://huggingface.co/datasets/HuggingFaceH4/MATH-500/tree/6e4ed1a2a79af7d8630a6b768ec859cb5af4d3be) |
+| AIME 2024 | 训练期验证与离线评测；按 prompt 去重并核对参考答案，共 30 题 | [评测 parquet](https://huggingface.co/datasets/Ottoman6324/rlvr/blob/main/aime-2024-verl.parquet) |
+| AIME 2025 | 训练期验证与离线评测；30 题，与 2024 年合并为 AIME60 | [评测 parquet](https://huggingface.co/datasets/Ottoman6324/rlvr/blob/main/aime-2025-verl.parquet) |
+
+下载评测文件后，在示例 YAML 中填写本地路径。面板构建程序核对文件 SHA-256 和两个端点的 prompt token IDs。E1 与 E3 自由生成共用 188 道题，每题 4 个请求种子，每个条件共 752 条。种子由题号与采样序号确定。每次请求生成一条回答，temperature=1、top_p=1、top_k=−1、repetition_penalty=1，允许 EOS 提前结束，上限 8192 个生成 token。[协议版本与哈希](analysis/protocol.lock.json) · [面板构建](analysis/panel.py) · [采样参数与种子](analysis/protocol.py)
+
+逐回答用冻结的 math_dapo verifier 对照参考答案判分。Pass@1 先取每题四次独立采样的正确率，再按题平均。截断率统计达到 8192 token 的回答；平均长度以生成 token 计；提取失败率统计预测答案为空或无效的回答；EOS 比例统计末 token 为 EOS 的回答；异常特殊 token 比例统计含至少一个非 EOS 特殊 token 的回答。MATH128 与 AIME60 分开统计，在每个面板内按题有放回抽样 10,000 次（种子 42），保留同题所有条件与种子的配对，取 2.5% 和 97.5% 分位数。[生成记录](analysis/worker.py) · [答案判分](analysis/math_dapo.py) · [指标、析因对比与置信区间](phase2/summarize.py)
+
+固定前缀分析另从 MATH128 抽取 8 题，由 S150 每题生成 8 条轨迹。E3 的 token 级分析与 E4 的反向传播共用这 64 条轨迹。E2 直接读取 checkpoint 张量。[固定前缀构建](phase2/pilot_panel.py)
 
 ## 执行
 
@@ -70,3 +83,13 @@ Phase II 复用同一配置、面板、打分器和请求种子。示例对应 B
 例如，`python -m phase2.evaluate 150 tied 1 1 0` 在 S150 Backbone 上移入 S300 的共享 E/H。将模式改为 `split` 会分别构造输入与输出权重。同一条件可根据已落盘的题号和种子继续生成。每个输出目录对应一套固定的 checkpoint、面板与协议。resources/ 记录阶段耗时及当前进程 PyTorch CUDA 分配器峰值；GPU-hours 使用实际调度分配时长计算。
 
 运行 `python -m phase2.report` 从已完成的分析表生成 `finding1_phase2_report.md`。效应表中的概率差以 0–1 为单位。
+
+### 分析实现索引
+
+| 任务 | 实现 |
+|---|---|
+| E1 双向移植与角色拆分 | [条件枚举](phase2/conditions.py) · [逐张量来源与模型构建](phase2/evaluate.py) · [运行时权重核验](analysis/worker.py) · [主效应、交互与配对区间](phase2/summarize.py) |
+| E2 参数净位移与时间一致性 | [位移与夹角计算](phase2/dynamics.py) · [作图](phase2/plot_dynamics.py) · [Adam 更新计数](analysis/optimizer_counts.py) |
+| E3 插值与功能几何 | [固定前缀的 NLL、KL、熵与 logits 分解](phase2/geometry.py) · [三个插值点的自由生成与断点续跑](phase2/grid_generate.py) |
+| E4 梯度传播与聚合 | [自然梯度、共享权重路径分解、交叉 VJP](phase2/gradients.py) · [几何与梯度结果汇总、绘图](phase2/mechanism_results.py) |
+| 资源与报告 | [阶段耗时与显存峰值](phase2/resources.py) · [Slurm 资源统计](analysis/accounting.py) · [Phase II 报告](phase2/report.py) |
