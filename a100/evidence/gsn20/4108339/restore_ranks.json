@@ -1,0 +1,138 @@
+[
+  {
+    "rank": 0,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 0,
+    "elements": 48619840,
+    "tied": true
+  },
+  {
+    "rank": 1,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 48619840,
+    "elements": 48619840,
+    "tied": true
+  },
+  {
+    "rank": 2,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 97239680,
+    "elements": 48619840,
+    "tied": true
+  },
+  {
+    "rank": 3,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 145859520,
+    "elements": 48619840,
+    "tied": true
+  },
+  {
+    "rank": 4,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 194479360,
+    "elements": 48619840,
+    "tied": true
+  },
+  {
+    "rank": 5,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 243099200,
+    "elements": 48619840,
+    "tied": true
+  },
+  {
+    "rank": 6,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 291719040,
+    "elements": 48619840,
+    "tied": true
+  },
+  {
+    "rank": 7,
+    "updates": 2432,
+    "epoch": 152,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 37,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 340338880,
+    "elements": 48617280,
+    "tied": true
+  }
+]

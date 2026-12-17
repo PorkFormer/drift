@@ -1,0 +1,138 @@
+[
+  {
+    "rank": 0,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 0,
+    "elements": 32,
+    "tied": true
+  },
+  {
+    "rank": 1,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 32,
+    "elements": 32,
+    "tied": true
+  },
+  {
+    "rank": 2,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 64,
+    "elements": 32,
+    "tied": true
+  },
+  {
+    "rank": 3,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 96,
+    "elements": 32,
+    "tied": true
+  },
+  {
+    "rank": 4,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 128,
+    "elements": 32,
+    "tied": true
+  },
+  {
+    "rank": 5,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 160,
+    "elements": 32,
+    "tied": true
+  },
+  {
+    "rank": 6,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 192,
+    "elements": 32,
+    "tied": true
+  },
+  {
+    "rank": 7,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "cuda",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 224,
+    "elements": 24,
+    "tied": true
+  }
+]

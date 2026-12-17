@@ -1,0 +1,48 @@
+{
+  "run_id": "eh_smoke_vanilla_4108548",
+  "phase": "smoke",
+  "output": "/fs1/home/zhushoufei/rlvr/drift/runs/4108548",
+  "rule": {
+    "kind": "vanilla",
+    "enabled": true,
+    "tau": 0.8,
+    "alpha": 0.5,
+    "sigma_floor": 0.0,
+    "iterations": 64,
+    "tolerance": 0.0001,
+    "seed": 20261217
+  },
+  "shape": [
+    151936,
+    2560
+  ],
+  "initial": true,
+  "source_checkpoint_step": 150,
+  "checkpoint_stage": "pre_anomaly",
+  "resume_integrity": "partial_resume",
+  "resume_source": "/fs1/home/zhushoufei/rlvr/experiments/qwen3_4b_vanilla_dapo_8k_gsn1_s300_g256_from100/checkpoints/global_step_150",
+  "resume_step": 150,
+  "stop_step": 156,
+  "resume_updates": 2400,
+  "updates_per_step": 16,
+  "train_sha256": "8f924121265c7939514f46ada156d33ca0b31db58fd2bd418dd0a03381b907de",
+  "resolved_sha256": "c0a144649a6accc628abd06d36f283bf1d1e5d4dc7aa973457ef543fa281e32f",
+  "code_commit": "b3758a2e6023c3ecadfdf8c628dae94121920b18",
+  "implementation": "4ea915eb487940ce508e05990a086fcba4392f4b7ff5069a07fe417a7051eb24",
+  "drift_commit": "5d51f6270d4bd3a1f9c36de69ee2ee29ef855a04",
+  "seed": 42,
+  "threshold_basis": "exploratory_single_update",
+  "spectral_failure_policy": "preserve_vanilla_abort_treatment",
+  "hardware": [
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB"
+  ],
+  "actual_updates": 96,
+  "triggers": 0
+}

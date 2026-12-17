@@ -1,0 +1,8 @@
+(vLLMHttpServer pid=145015) (Worker_TP0 pid=145721) ROLLOUT_REPLICA_PASS 0 (151936, 2560)
+(vLLMHttpServer pid=145015) (Worker_TP1 pid=145723) ROLLOUT_REPLICA_PASS 1 (151936, 2560)
+(BoundaryReturnTaskRunner pid=141388) boundary_return event=publish_complete policy_version=152 mode=off
+(vLLMHttpServer pid=145017) (Worker_TP1 pid=145722) ROLLOUT_REPLICA_PASS 1 (151936, 2560) [repeated 6x across cluster]
+(vLLMHttpServer pid=145015) (Worker_TP0 pid=145721) ROLLOUT_REPLICA_PASS 0 (151936, 2560)
+(vLLMHttpServer pid=145015) (Worker_TP1 pid=145723) ROLLOUT_REPLICA_PASS 1 (151936, 2560)
+(BoundaryReturnTaskRunner pid=141388) boundary_return event=publish_complete policy_version=153 mode=off
+(vLLMHttpServer pid=145017) (Worker_TP1 pid=145722) ROLLOUT_REPLICA_PASS 1 (151936, 2560) [repeated 6x across cluster]

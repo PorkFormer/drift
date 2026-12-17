@@ -182,8 +182,11 @@ def main():
     cfg, meta = build(out, args.phase, args.kind, args.resume, args.until)
     devices = [torch.cuda.get_device_properties(i) for i in range(torch.cuda.device_count())]
     require(
-        len(devices) == 8 and all("A100" in d.name and d.total_memory >= 78 * 2**30 for d in devices),
-        "original 8 x A100 80GB allocation required",
+        len(devices) == 8
+        and len({d.name for d in devices}) == 1
+        and all(d.total_memory >= 78 * 2**30 for d in devices)
+        and ("A100" in devices[0].name or (args.phase != "formal" and "A800" in devices[0].name)),
+        "8 x A100 80GB required (8 x A800 80GB allowed for short tests only)",
     )
     meta["hardware"] = [d.name for d in devices]
     gate(out, meta, args.passed)

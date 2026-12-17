@@ -1,0 +1,66 @@
+{
+  "scope": "rank0_single_optimizer_update",
+  "attempts": 16,
+  "accepted": 16,
+  "statuses": {
+    "disabled": 16
+  },
+  "skips": 0,
+  "valid_estimates": 0,
+  "triggers": 0,
+  "trigger_rate": 0.0,
+  "filter_ms": {
+    "n": 16,
+    "p50": 3.7530539993895218,
+    "p95": 3.7822632439201698,
+    "max": 3.7964689981890842
+  },
+  "update_walltime_ms": {
+    "n": 16,
+    "p50": 31.704918990726583,
+    "p95": 68.40657700740849,
+    "max": 178.29544900450855
+  },
+  "collectives": {
+    "n": 16,
+    "p50": 5.0,
+    "p95": 5.0,
+    "max": 5
+  },
+  "collective_ms": {
+    "n": 16,
+    "p50": 0.265727998688817,
+    "p95": 0.4065279928036034,
+    "max": 0.4188159927725792
+  },
+  "collective_bytes": {
+    "n": 16,
+    "p50": 48.0,
+    "p95": 48.0,
+    "max": 48
+  },
+  "peak_gpu_memory_mib": {
+    "n": 16,
+    "p50": 19788.56640625,
+    "p95": 19788.56640625,
+    "max": 19788.56640625
+  },
+  "write_error_fro": {
+    "n": 16,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "reduction_sigma1": {
+    "n": 16,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  },
+  "reduction_fraction": {
+    "n": 16,
+    "p50": 0.0,
+    "p95": 0.0,
+    "max": 0.0
+  }
+}

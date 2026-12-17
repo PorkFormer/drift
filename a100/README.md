@@ -25,7 +25,11 @@ bash scripts/a100_submit.sh gpu
 
 清单只读取可信历史目录。模型用存储元数据盘点，优化器读取 moments 元数据及 step 标量，extra 和 data.pt 在 CPU 节点加载。刷新清单会在新作业目录生成文件，不覆盖已审阅的清单。
 
-## 后续 8 卡运行入口
+## gsn20 八卡短测
+
+持有对应个人预约时，可用 `bash scripts/gsn20_short.sh noop vanilla` 在 gpu5 的 gsn20 申请 8×A800、64 核、800G。后续 restore 和 smoke 的参数沿用下方示例，将 `bash scripts/a100_submit.sh train` 换为 `bash scripts/gsn20_short.sh`。每次等待前置回执完成。此入口仅支持短测，正式训练仍要求 A100 和对应硬件的短测证明。实测见[技术报告](REPORT_ZH.md)。
+
+## 后续 A100 运行入口
 
 以下命令会提交新作业。本次交付未运行这些阶段。示例中的作业目录变量均使用绝对路径。训练要求 8×A100 80GB、单机 64 CPU、800G 主存。当前配置每个完整快照约 66 GB，正式阶段每分支保存五次，三分支约 990 GB，另需短测与日志空间。开始前核查配额。
 
