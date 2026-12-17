@@ -1,0 +1,34 @@
+[
+  {
+    "rank": 0,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 0,
+    "elements": 127,
+    "tied": true
+  },
+  {
+    "rank": 1,
+    "updates": 1,
+    "epoch": 1,
+    "rng": [
+      "cpu",
+      "numpy",
+      "random"
+    ],
+    "states": 1,
+    "moments": true,
+    "fp32_master": true,
+    "offset": 127,
+    "elements": 121,
+    "tied": true
+  }
+]

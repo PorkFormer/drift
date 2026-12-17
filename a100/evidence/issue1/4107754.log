@@ -1,0 +1,44 @@
+node=gn85 job=4107754 mode=cpu
+INFO:    gocryptfs not found, will not be able to use gocryptfs
+test_budget (a100.tests.test_filters.Filters.test_budget) ... ok
+test_direction_change (a100.tests.test_filters.Filters.test_direction_change) ... ok
+test_failure (a100.tests.test_filters.Filters.test_failure) ... ok
+test_issue_1_near_degenerate (a100.tests.test_filters.Filters.test_issue_1_near_degenerate) ... ok
+test_oracle (a100.tests.test_filters.Filters.test_oracle) ... ok
+test_status_and_estimate (a100.tests.test_filters.Filters.test_status_and_estimate) ... ok
+test_crossed_receipts (a100.tests.test_weights.Inputs.test_crossed_receipts) ... ok
+test_incomplete_and_mislabelled (a100.tests.test_weights.Inputs.test_incomplete_and_mislabelled) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.346s
+
+OK
+[Gloo] Rank [Gloo] Rank 0[Gloo] Rank 1 is connected to 2 is connected to 2 is connected to 2 peer ranks. 2 peer ranks. Expected number of connected peer ranks is :  peer ranks. Expected number of connected peer ranks is : 2Expected number of connected peer ranks is : 2
+2
+
+GLOO_ORACLE_PASS
+SYNTHETIC_SHAPE_PASS 151936 2560 {'scope': 'rank0_single_optimizer_update', 'attempts': 5, 'accepted': 5, 'statuses': Counter({'filtered': 5}), 'skips': 0, 'valid_estimates': 5, 'triggers': 5, 'trigger_rate': 1.0, 'power_iterations': {'n': 5, 'p50': 3.0, 'p95': 3.0, 'max': 3}, 'spectral_estimation_residual': {'n': 5, 'p50': 8.847044227877632e-06, 'p95': 8.847044227877632e-06, 'max': 8.847044227877632e-06}, 'filter_ms': {'n': 5, 'p50': 2375.9786151349545, 'p95': 2407.725540548563, 'max': 2409.3611259013414}, 'collectives': {'n': 5, 'p50': 9.0, 'p95': 9.0, 'max': 9}, 'collective_ms': {'n': 5, 'p50': 414.40694965422153, 'p95': 551.4518901705742, 'max': 574.1478800773621}, 'collective_bytes': {'n': 5, 'p50': 1853976.0, 'p95': 1853976.0, 'max': 1853976}, 'reduction_sigma1': {'n': 5, 'p50': 9.629803441779861, 'p95': 9.629803441779861, 'max': 9.629803441779861}, 'reduction_fraction': {'n': 5, 'p50': 0.49999662167737063, 'p95': 0.49999662167737063, 'max': 0.49999662167737063}}
+test_build (a100.tests.test_launch.Integration.test_build) ... <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+<frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+[validate_config] All configuration checks passed successfully!
+DAPO_CONFIG_PASS
+ok
+test_join (a100.tests.test_launch.Integration.test_join) ... ok
+test_paired (a100.tests.test_launch.Integration.test_paired) ... ok
+test_moments_and_extra (a100.tests.test_audit.Audit.test_moments_and_extra) ... ok
+test_real_cursor (a100.tests.test_audit.Audit.test_real_cursor) ... /usr/local/lib/python3.12/dist-packages/torchdata/stateful_dataloader/stateful_dataloader.py:369: UserWarning: This DataLoader will create 8 worker processes in total. Our suggested max number of worker in current system is 4, which is smaller than what this DataLoader is going to create. Please be aware that excessive worker creation might get DataLoader running slow or even freeze, lower the worker number to avoid potential slowness/freeze if necessary.
+  self.check_worker_number_rationality()
+/usr/local/lib/python3.12/dist-packages/torchdata/stateful_dataloader/stateful_dataloader.py:386: UserWarning: This DataLoader will create 8 worker processes in total. Our suggested max number of worker in current system is 4, which is smaller than what this DataLoader is going to create. Please be aware that excessive worker creation might get DataLoader running slow or even freeze, lower the worker number to avoid potential slowness/freeze if necessary.
+  self.check_worker_number_rationality()
+S150_LOADER_PASS 256 109312
+ok
+test_replica (a100.tests.test_audit.Audit.test_replica) ... ok
+test_stage_protocol (a100.tests.test_audit.Audit.test_stage_protocol) ... ok
+test_summary (a100.tests.test_audit.Audit.test_summary) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 10.894s
+
+OK
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+PANEL_PASS

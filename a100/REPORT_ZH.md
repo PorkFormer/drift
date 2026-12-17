@@ -1,5 +1,35 @@
 # E/H 候选增量滤波技术核验 · 2026-12-17
 
+## Issue #1 修复与验收
+
+已复核 [正文](https://github.com/PorkFormer/drift/issues/1) 及三条评论。基线为 `6168dc3`，修复提交为 `e4b0dfc471ffe128593fbb39029ed68537c68f59`。下表的 `FIXED` 表示代码已修改，`TESTED` 只覆盖列明的操作，`NOT_RUN` 表示尚未执行。所有新作业在 gn85 上只申请 CPU。原配置哈希与下文记录一致，冻结版 verl 仅在作业副本中修改。没有写入历史 checkpoint、数据或日志，也没有加入 H200 依赖。
+
+| 项目 | FIXED | TESTED | NOT_RUN |
+|---|---|---|---|
+| [P0-1 评测来源](https://github.com/PorkFormer/drift/issues/1#issuecomment-7794029650) | 限定同谱系输入，缺权重时用冻结 verl 合并到作业目录。核对索引、键、形状、dtype、绑权与原生分片。评测与比较校验来源回执 | 4107733 从真实 S150 合并、加载并评分。4107745 直接加载原始 FP32 导出并评分。4107754 拒绝错误分片索引、缺键、错误 dtype、路径与回执混用 | 全量 MATH128/AIME60 四种子 vLLM 评测 |
+| [P0-2 近简并谱](https://github.com/PorkFormer/drift/issues/1#issuecomment-7794032711) | Vanilla 保留有效候选。两个处理组未收敛时停止。另记非有限、正常未触发和已过滤 | 4107731 复现旧故障。4107754 验证三组策略、精确 SVD 小矩阵对照与三进程 Gloo。4107755 注入两次处理组失败 | 在线候选未收敛率 |
+| [P1-1 恢复](https://github.com/PorkFormer/drift/issues/1#issuecomment-7794033310) | 原生 load 后对照 Adam 状态、scheduler、RNG、FP32 分片和计数。验证首批游标。新增独立 restore 阶段及短测 vLLM TP 分片校验 | 4107754 真实 data.pt 加虚拟样本索引，模拟 TP 错位及解绑。4107755 两进程 CPU FSDP 小模型保存、新进程重载、再更新 | 真实 S150 八卡训练态恢复、保存再加载、CUDA RNG 与 vLLM 实例同步。本轮无可用两卡，NCCL 未复测 |
+| P1-2 干预口径 | 单步估计、残差、有效性、削减量、实际写回、策略指标分列 | 4107754 合并 16 个更新和外层指标，校验状态、拒绝缺步。4107755 逐值比较原生 AdamW、Backbone 与热启动 | 真实候选分布标定及策略效果 |
+| P1-3 耗时及时间协议 | 输出计数和 p50/p95，固定 300 步 schedule，支持 S200、S250、S300 终点 | 4107754 三分支配置、阶段门槛、汇总与真实尺寸合成矩阵 | 8×A100 短测、长训、真实显存及吞吐 |
+
+### 两个 P0 的实证
+
+- **S150 实际已有完整 HF 导出。** 原配置包含 `hf_model`，原文件为 16,089,918,232 字节、398 个 FP32 键，共享 E/H 不单存 head。基线的问题是缺少证明目录完整且同源的检查。强制合并走 `verl.model_merger merge --backend fsdp`，对 8 个 rank 的每个张量切片按目标 dtype 转换后逐值比较，另核对原生 tied head。见 [权重及哈希](evidence/issue1/4107733-weights.json) 和 [独立推理结果](evidence/issue1/4107733-smoke.json)。题号 1003 贪心生成 16 token 后没有最终答案，verifier 返回 `[INVALID]`、−1，证明打分器可调用，无法据此估计正确率。[原有 HF 导出回执](evidence/issue1/4107745-weights.json) 与合并作业的 8 份原生分片哈希相同，两个作业的面板哈希、[单题输出](evidence/issue1/4107745-smoke.json) 和评分均一致。仅完整评测写 evaluation.json。
+- **近简并输入**采用 float64 的 diag(1, 0.99, 0.001)，更新号 2401。旧版三组均在第 64 轮抛异常，残差 0.0050400803619510826。新版 Vanilla 返回原对象，保留上次有效方向，记录 `spectral_nonconvergence` 和无效估计。两处理组固定 64 轮、容差 1e−4，不重试，失败时保留 [failure.jsonl](evidence/issue1/failure.jsonl) 并停止。小模型故障注入将上限单独设为 1。AdamW 已执行，失败进程不能用于后续训练。真正的非有限候选在三组均停止。
+
+### 恢复、口径与复核命令
+
+- [两进程回执](evidence/issue1/restore_ranks.json) 的 E/H 分片长度为 127 和 121，共 31×8。新进程恢复后下一步 LR 为 0.00485，模型、优化器、调度器与热启动向量逐值匹配连续执行。[S150 游标](evidence/issue1/restore_data.json) 为 109056→109312。该测试没有读取真实训练样本。历史 vLLM 采样状态和工作树哈希缺失，保留 `partial_resume`。
+- 单步量取 AdamW 后与更新前的差，`sigma1` 是近似奇异对的系数，残差小不保证取得全局主项。窗口累计量应另取 W_end−W_start 再做谱分析，不能累加单步主值。τ=0.8、α=0.5 为探索设定。loss、reward、entropy 和截断率按外层步去重。触发率分母为接受的更新数，跳步与失败另计。
+- [真实尺寸 CPU 合成测试](evidence/issue1/update_summary.json) 在三进程 Gloo 上重复 5 次相同的 151936×2560 秩一输入。rank 0 每次 3 轮、9 次归约，过滤函数 p50/p95 为 2376.0/2407.7 ms，归约耗时为 414.4/551.5 ms，已包含在函数用时内。该测试没有 AdamW、写回或 GPU。训练记录另含更新前后计数、实际写回误差与进程显存峰值。
+- 在仓库根目录按 [运行手册](README.md) 执行 `CPU_PARTITION=gpu5 bash scripts/a100_submit.sh cpu`、`CPU_PARTITION=gpu5 bash scripts/a100_submit.sh fsdp-cpu` 和两条 `eval-smoke` 命令。原始输出在 `runs/<jobid>.out` 和 `runs/<jobid>/`。基线复现脚本仅供 6168dc3 隔离副本的容器内 CPU 作业使用。合并作业使用开发中的副本，随后整理了格式及历史路径判断。最终 CPU 与 FSDP 作业的 [清单](evidence/issue1/manifest.sha256) 已与修复提交逐文件核对。
+- [调度记录](evidence/issue1/sacct.psv) · [基线](evidence/issue1/baseline.log) · [CPU 和 Gloo](evidence/issue1/4107754.log) · [FSDP 重载](evidence/issue1/4107755.log) · [小模型逐次更新](evidence/issue1/updates.jsonl)
+- 后续手动顺序为 S150→S152 禁用滤波，独立进程 S152→S153，三组从 S150 各自跑到 S156，再按相同设置对照至 S200、S250、S300。没有新环境下 Vanilla 再退化的证据，不能判定算法防止了崩溃。
+
+## 基线 6168dc3 的历史记录
+
+以下 GPU 结果及旧清单仅对应修复前版本。
+
 **结论**　已编写原生 verl 接入，已完成小矩阵、分布式和两卡小模型机制核验。真实 Qwen3-4B 的八卡 A100 接入验证、在线续训与数学能力评测均为 `NOT_RUN`。历史证据等级为 `offline_checkpoint_diagnostics`，恢复完整性保守记为 `partial_resume`。
 
 ## 现场证据

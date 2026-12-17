@@ -1,0 +1,57 @@
+node=gn85 job=4107755 mode=fsdp-cpu
+INFO:    gocryptfs not found, will not be able to use gocryptfs
+[Gloo] Rank [Gloo] Rank 01 is connected to  is connected to 11 peer ranks.  peer ranks. Expected number of connected peer ranks is : Expected number of connected peer ranks is : 11
+
+2.10.0+cu129 gloo 2 CPU
+[rank0]:W1217 11:44:27.413000 3451782 torch/utils/cpp_extension.py:118] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[rank1]:W1217 11:44:27.413000 3451783 torch/utils/cpp_extension.py:118] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+INFO:2026-12-17 11:44:31,937:[Rank 1] Saved model to /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/model_world_size_2_rank_1.pt
+INFO:2026-12-17 11:44:31,937:[Rank 0] Saved model to /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/model_world_size_2_rank_0.pt
+INFO:2026-12-17 11:44:31,939:[Rank 1] Saved optim to /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/optim_world_size_2_rank_1.pt
+INFO:2026-12-17 11:44:31,939:[Rank 0] Saved optim to /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/optim_world_size_2_rank_0.pt
+INFO:2026-12-17 11:44:31,941:[Rank 1] Saved extra_state to /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/extra_state_world_size_2_rank_1.pt
+INFO:2026-12-17 11:44:31,941:[Rank 0] Saved extra_state to /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/extra_state_world_size_2_rank_0.pt
+INFO:2026-12-17 11:44:31,944:[Rank 0] Saved model config and tokenizer class to /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/huggingface
+WARN: grad_norm is not finite: infWARN: grad_norm is not finite: inf
+
+AMP_SKIP_PASS
+FAIL_CLOSED_PASS spectral_soft
+FAIL_CLOSED_PASS scalar_matched
+FSDP_WRITE_PASS
+[Gloo] Rank [Gloo] Rank 01 is connected to  is connected to 11 peer ranks.  peer ranks. Expected number of connected peer ranks is : Expected number of connected peer ranks is : 11
+
+2.10.0+cu129 gloo 2 CPU
+[rank1]:W1217 11:44:47.943000 3451855 torch/utils/cpp_extension.py:118] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+[rank0]:W1217 11:44:47.943000 3451854 torch/utils/cpp_extension.py:118] No CUDA runtime is found, using CUDA_HOME='/usr/local/cuda'
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/fully_sharded_data_parallel.py:822: FutureWarning: FSDP.state_dict_type() and FSDP.set_state_dict_type() are being deprecated. Please use APIs, get_state_dict() and set_state_dict(), which can support different parallelisms, FSDP1, FSDP2, DDP. API doc: https://pytorch.org/docs/stable/distributed.checkpoint.html#torch.distributed.checkpoint.state_dict.get_state_dict .Tutorial: https://pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html .
+  prev_state_dict_settings = FullyShardedDataParallel.set_state_dict_type(
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/fully_sharded_data_parallel.py:822: FutureWarning: FSDP.state_dict_type() and FSDP.set_state_dict_type() are being deprecated. Please use APIs, get_state_dict() and set_state_dict(), which can support different parallelisms, FSDP1, FSDP2, DDP. API doc: https://pytorch.org/docs/stable/distributed.checkpoint.html#torch.distributed.checkpoint.state_dict.get_state_dict .Tutorial: https://pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html .
+  prev_state_dict_settings = FullyShardedDataParallel.set_state_dict_type(
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/_state_dict_utils.py:634: FutureWarning: Please use DTensor instead and we are deprecating ShardedTensor.
+  param_numel = param.size().numel()
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/_state_dict_utils.py:634: FutureWarning: Please use DTensor instead and we are deprecating ShardedTensor.
+  param_numel = param.size().numel()
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/_state_dict_utils.py:635: FutureWarning: Please use DTensor instead and we are deprecating ShardedTensor.
+  dim_0_size = param.size()[0]
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/_state_dict_utils.py:635: FutureWarning: Please use DTensor instead and we are deprecating ShardedTensor.
+  dim_0_size = param.size()[0]
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/_state_dict_utils.py:661: FutureWarning: Please use DTensor instead and we are deprecating ShardedTensor.
+  tensor = tensor.narrow(0, 0, param_numel).reshape(param.size())
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/_state_dict_utils.py:661: FutureWarning: Please use DTensor instead and we are deprecating ShardedTensor.
+  tensor = tensor.narrow(0, 0, param_numel).reshape(param.size())
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/_state_dict_utils.py:650: FutureWarning: Please use DTensor instead and we are deprecating ShardedTensor.
+  chunk_size, dtype=param.dtype, device=fsdp_state.compute_device
+INFO:2026-12-17 11:44:50,262:[Rank 1] Loaded model from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/model_world_size_2_rank_1.pt
+INFO:2026-12-17 11:44:50,262:[Rank 0] Loaded model from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/model_world_size_2_rank_0.pt
+INFO:2026-12-17 11:44:50,268:[Rank 0] Loaded optimizer from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/optim_world_size_2_rank_0.pt
+INFO:2026-12-17 11:44:50,270:[Rank 1] Loaded optimizer from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/optim_world_size_2_rank_1.pt
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/fully_sharded_data_parallel.py:829: FutureWarning: FSDP.state_dict_type() and FSDP.set_state_dict_type() are being deprecated. Please use APIs, get_state_dict() and set_state_dict(), which can support different parallelisms, FSDP1, FSDP2, DDP. API doc: https://pytorch.org/docs/stable/distributed.checkpoint.html#torch.distributed.checkpoint.state_dict.get_state_dict .Tutorial: https://pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html .
+  FullyShardedDataParallel.set_state_dict_type(
+/usr/local/lib/python3.12/dist-packages/torch/distributed/fsdp/fully_sharded_data_parallel.py:829: FutureWarning: FSDP.state_dict_type() and FSDP.set_state_dict_type() are being deprecated. Please use APIs, get_state_dict() and set_state_dict(), which can support different parallelisms, FSDP1, FSDP2, DDP. API doc: https://pytorch.org/docs/stable/distributed.checkpoint.html#torch.distributed.checkpoint.state_dict.get_state_dict .Tutorial: https://pytorch.org/tutorials/recipes/distributed_checkpoint_recipe.html .
+  FullyShardedDataParallel.set_state_dict_type(
+INFO:2026-12-17 11:44:50,271:[Rank 1] Loaded rng from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/extra_state_world_size_2_rank_1.pt
+INFO:2026-12-17 11:44:50,271:[Rank 1] Loaded lr_scheduler from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/extra_state_world_size_2_rank_1.pt
+INFO:2026-12-17 11:44:50,271:[Rank 0] Loaded rng from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/extra_state_world_size_2_rank_0.pt
+INFO:2026-12-17 11:44:50,271:[Rank 0] Loaded lr_scheduler from /fs1/home/zhushoufei/rlvr/drift/runs/4107755/global_step_1/actor/extra_state_world_size_2_rank_0.pt
+RESTORED_LR_PASS 0.00485
+FRESH_PROCESS_RESTORE_PASS

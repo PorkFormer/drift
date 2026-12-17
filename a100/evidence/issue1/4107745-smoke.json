@@ -1,0 +1,30 @@
+{
+  "mode": "transformers_cpu_smoke",
+  "question_id": 1003,
+  "tokens": [
+    71486,
+    11,
+    1077,
+    594,
+    21403,
+    419,
+    3491,
+    3019,
+    553,
+    3019,
+    13,
+    576,
+    3405,
+    374,
+    10161,
+    369
+  ],
+  "text": "Alright, let's tackle this problem step by step. The question is asking for",
+  "score": {
+    "score": -1.0,
+    "acc": false,
+    "pred": "[INVALID]"
+  },
+  "weights": "1a74ef33f15c93af4c53f3f3c7561f57df916009e9065c76f3c87dd09d26734b",
+  "panel": "9144274ddb6e7245fdfc0bb777b0632c4c92ca1f2025b1dc0352caa2e07c9df7"
+}

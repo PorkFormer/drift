@@ -1,0 +1,25 @@
+{
+  "checkpoint": "/fs1/home/zhushoufei/rlvr/experiments/qwen3_4b_vanilla_dapo_8k_gsn1_s300_g256_from100/checkpoints/global_step_150",
+  "hf": "/fs1/home/zhushoufei/rlvr/drift/runs/4107733/merged_hf",
+  "merged": true,
+  "verl": "b3758a2e6023c3ecadfdf8c628dae94121920b18",
+  "tensors": 398,
+  "native_sha256": {
+    "model_world_size_8_rank_0.pt": "a3ba2a5aa67fcc38d077e90691e64c61f09be9a14567014c338949e5d2709e63",
+    "model_world_size_8_rank_1.pt": "857a8a9791a6ad9fff5c4ab9bd45af5e31205d6642f8ebc09f49511c7e28b9f5",
+    "model_world_size_8_rank_2.pt": "37de77e5449c9fc5afdf59cf7bcc1415fb0458bbd0a45734be1b8470de6b8a6b",
+    "model_world_size_8_rank_3.pt": "40fbf47f74eb409e0ec9d36edbdf5fbd689abd520ab91a34c65d2fd6215d1f1e",
+    "model_world_size_8_rank_4.pt": "b17aecef568970fc0974844f31412c3f34f37f2611d8e3328063963f56319bdb",
+    "model_world_size_8_rank_5.pt": "094e87b8904b0a2ca6345b4b7a2ca2102fc731140ea5bffb68a06a4093601e08",
+    "model_world_size_8_rank_6.pt": "046c96370b6742bbb13a514a432becaca00e8a1aa354b58023c27db71784e779",
+    "model_world_size_8_rank_7.pt": "d4682e83beb888aa8448bdd24cc532919d80c5265fdc42ec6072a9322d6569e0"
+  },
+  "hf_sha256": {
+    "config.json": "3e02ad028b9a711155d49f383586535f1791839922833e1274bce27f655f550b",
+    "tokenizer_config.json": "0fe2ab47b292d91fbbb57eda2c0f9528f7aba9e0f42c4dda9248ac3df5a28fb0",
+    "tokenizer.json": "be75606093db2094d7cd20f3c2f385c212750648bd6ea4fb2bf507a6a4c55506",
+    "chat_template.jinja": "87a2728cb8dc9fe424d624542f6060ec05a1d285ebbec578bb078900e33396b5",
+    "generation_config.json": "19b1f1f364e763279ac64b94dc949b7b20e5bdeaf46aaf84bd69d3436d4dcd21",
+    "model.safetensors": "8083f0554a6d89b250cf9f394073507858a6360455684a7462d9317031305440"
+  }
+}

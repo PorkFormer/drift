@@ -1,0 +1,6 @@
+node=gn85 job=4107731 mode=cpu
+INFO:    gocryptfs not found, will not be able to use gocryptfs
+S150 16089918232 398 [151936, 2560] F32 False
+REPRODUCED vanilla top-1 failed after 64 iterations, residual=0.0050400803619510826
+REPRODUCED spectral_soft top-1 failed after 64 iterations, residual=0.0050400803619510826
+REPRODUCED scalar_matched top-1 failed after 64 iterations, residual=0.0050400803619510826

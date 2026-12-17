@@ -1,0 +1,6 @@
+JobID|State|NodeList|ExitCode|Elapsed|AllocTRES
+4107731|COMPLETED|gn85|0:0|00:00:25|billing=4,cpu=4,energy=10060,node=1
+4107733|COMPLETED|gn85|0:0|00:02:23|billing=16,cpu=16,energy=59006,node=1
+4107745|COMPLETED|gn85|0:0|00:04:31|billing=16,cpu=16,energy=112107,node=1
+4107754|COMPLETED|gn85|0:0|00:00:52|billing=4,cpu=4,energy=22474,node=1
+4107755|COMPLETED|gn85|0:0|00:00:51|billing=4,cpu=4,energy=21894,node=1
