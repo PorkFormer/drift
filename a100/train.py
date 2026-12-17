@@ -8,12 +8,13 @@ import runpy
 from dataclasses import asdict
 from pathlib import Path
 
+from .audit import summarize
 from .filters import Rule
 from .site import COMMIT, CONFIG, CONFIG_SHA, RUN, SOURCE, TRAIN_SHA, sha
 
 ARMS = ("vanilla", "spectral_soft", "scalar_matched")
 HERE = Path(__file__).resolve().parent
-STOPS = {"noop": 152, "smoke": 156, "formal": 200}
+STOPS = {"noop": 152, "restore": 153, "smoke": 156, "formal": 200}
 
 
 def require(condition, message):
@@ -44,10 +45,12 @@ def verify_source(path, initial):
     return step
 
 
-def build(out, phase, kind, resume=None):
+def build(out, phase, kind, resume=None, until=None):
     from omegaconf import OmegaConf
 
-    require(kind in ARMS and (phase != "noop" or kind == "vanilla"), "invalid arm")
+    require(kind in ARMS and (phase not in ("noop", "restore") or kind == "vanilla"), "invalid arm")
+    require(until is None or (phase == "formal" and until in (200, 250, 300)), "invalid endpoint")
+    require(phase != "restore" or resume is not None, "restore requires S152 no-op checkpoint")
     require(
         sha(CONFIG) == CONFIG_SHA and sha(RUN / "train.yaml") == TRAIN_SHA,
         "original configuration changed",
@@ -70,15 +73,19 @@ def build(out, phase, kind, resume=None):
     require((out / "source/BASE").read_text().strip() == COMMIT, "wrong checkout")
     initial = resume is None
     src = SOURCE if initial else resume.resolve()
+    if not initial:
+        from .weights import lineage
+
+        lineage(src)
     step = verify_source(src, initial)
-    rule = asdict(Rule(kind, enabled=phase != "noop"))
-    stop = STOPS[phase]
+    rule = asdict(Rule(kind, enabled=phase not in ("noop", "restore")))
+    stop = until or STOPS[phase]
     require(150 <= step < stop, "no updates remaining")
     digest = sha(out / "source/manifest.sha256")
     if not initial:
         prev = read(src.parents[1] / "filter_config.json")
         require(
-            prev["phase"] == phase
+            (prev["phase"] == phase or (phase == "restore" and prev["phase"] == "noop" and step == 152))
             and prev["rule"] == rule
             and prev["implementation"] == digest
             and prev["resume_step"] < step
@@ -121,14 +128,19 @@ def build(out, phase, kind, resume=None):
         implementation=digest,
         drift_commit=(out / "source/DRIFT_HEAD").read_text().strip(),
         seed=cfg.actor_rollout_ref.actor.fsdp_config.seed,
+        threshold_basis="exploratory_single_update",
+        spectral_failure_policy="preserve_vanilla_abort_treatment",
     )
     return cfg, meta
 
 
 def gate(out, meta, parents):
-    required = {"noop": [], "smoke": [("noop", "vanilla")], "formal": [("smoke", k) for k in ARMS]}[
-        meta["phase"]
-    ]
+    required = {
+        "noop": [],
+        "restore": [("noop", "vanilla")],
+        "smoke": [("restore", "vanilla")],
+        "formal": [("smoke", k) for k in ARMS],
+    }[meta["phase"]]
     checked = []
     for parent in parents:
         proof = read(parent / "completed.json")
@@ -139,6 +151,17 @@ def gate(out, meta, parents):
             and proof["resume_integrity"] == meta["resume_integrity"],
             "incompatible evidence",
         )
+        require(
+            proof["stop_step"] == STOPS[proof["phase"]]
+            and proof["actual_updates"]
+            == (proof["stop_step"] - proof["resume_step"]) * meta["updates_per_step"],
+            "incomplete prior stage",
+        )
+        if meta["phase"] == "restore":
+            require(
+                Path(meta["resume_source"]) == (parent / "checkpoints/global_step_152").resolve(),
+                "wrong no-op snapshot",
+            )
         checked.append((proof["phase"], proof["rule"]["kind"]))
     require(sorted(checked) == sorted(required), f"expected successful stages {required}")
     require(not (out / "checkpoints").exists(), "fresh output required")
@@ -152,10 +175,11 @@ def main():
     parser.add_argument("phase", choices=STOPS)
     parser.add_argument("kind", choices=ARMS)
     parser.add_argument("--resume", type=Path)
+    parser.add_argument("--until", type=int, choices=(200, 250, 300))
     parser.add_argument("--passed", type=Path, nargs="*", default=[])
     args = parser.parse_args()
     out = Path.cwd()
-    cfg, meta = build(out, args.phase, args.kind, args.resume)
+    cfg, meta = build(out, args.phase, args.kind, args.resume, args.until)
     devices = [torch.cuda.get_device_properties(i) for i in range(torch.cuda.device_count())]
     require(
         len(devices) == 8 and all("A100" in d.name and d.total_memory >= 78 * 2**30 for d in devices),
@@ -173,7 +197,10 @@ def main():
     )
     OmegaConf.save(cfg, out / "resolved.yaml", resolve=True)
     entry = runpy.run_path(str(out / "source/experiments/qwen3_4b_reproduction/run.py"))
-    entry["child"](str(out / "resolved.yaml"))
+    try:
+        entry["child"](str(out / "resolved.yaml"))
+    finally:
+        summarize(out)
     stop = meta["stop_step"]
     verify_source(out / f"checkpoints/global_step_{stop}", False)
     with (out / "update_metrics.csv").open() as f:
@@ -183,6 +210,10 @@ def main():
         len(records) == count
         and int(records[-1]["global_optimizer_update"]) == meta["resume_updates"] + count,
         "incomplete updates",
+    )
+    require(
+        len(read(out / "restore_ranks.json")) == 8 and (out / "restore_data.json").is_file(),
+        "incomplete engine or sampler restore",
     )
     require(
         (out / "restored.jsonl").is_file() and not (out / "failure.jsonl").exists(),

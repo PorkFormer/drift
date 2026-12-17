@@ -56,6 +56,7 @@ class Integration(unittest.TestCase):
             non_tensor_batch={"uid": [1, 1, 2, 2]},
         )
         metrics = {
+            "actor/loss": 0.01,
             "actor/entropy": 0.2,
             "critic/rewards/mean": 0.1,
             "response_length/mean": 42,

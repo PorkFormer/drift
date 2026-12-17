@@ -116,6 +116,10 @@ class Adapter:
         row = dict(
             ppo_outer_step=self.outer,
             global_optimizer_update=count,
+            optimizer_update_before=self.updates,
+            optimizer_update_after=count,
+            status="skipped" if not advance else "pending",
+            spectrum_scope="single_optimizer_update_estimate",
             optimizer_step_skipped=not advance,
             filter_kind=self.rule.kind,
             lr=self.lr,
@@ -144,7 +148,10 @@ class Adapter:
                     filter_ms=1000 * (time.perf_counter() - begin),
                 )
             except ArithmeticError as exc:
-                self.log("failure", dict(row, error=str(exc)))
+                row.update(status="write_or_numeric_failure", error=str(exc))
+                row.update(getattr(exc, "info", {}))
+                row.update(self.layout.stats())
+                self.log("failure", row)
                 raise
             self.warm, self.updates = warm, count
         row.update(self.layout.stats())

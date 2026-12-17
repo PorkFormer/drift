@@ -81,3 +81,40 @@ class Filters(unittest.TestCase):
             self.assertLessEqual(((w - origin) @ v).norm(), 0.7 + 1e-12)
         with self.assertRaises(ArithmeticError):
             rule.commit((w + 100 * torch.outer(torch.ones(9, dtype=w.dtype), v)).flatten())
+
+    def test_issue_1_near_degenerate(self):
+        from a100.filters import FilterFailure
+
+        u = torch.diag(torch.tensor([1.0, 0.99, 0.001], dtype=torch.float64)).flatten()
+        layout = Slice(0, 9, (3, 3))
+        out, info, warm = filter_update(layout, u, Rule("vanilla"), update=2401)
+        self.assertIs(out, u)
+        self.assertIsNone(warm)
+        self.assertEqual(info["status"], "spectral_nonconvergence")
+        self.assertIs(info["spectral_estimation_valid"], False)
+        self.assertEqual(info["power_iterations"], 64)
+        self.assertGreater(info["spectral_estimation_residual"], 1e-4)
+        self.assertNotIn("sigma1_proposed", info)
+        for kind in ("spectral_soft", "scalar_matched"):
+            with self.assertRaises(FilterFailure) as failed:
+                filter_update(layout, u, Rule(kind), update=2401)
+            self.assertEqual(failed.exception.info["status"], info["status"])
+            self.assertEqual(
+                failed.exception.info["spectral_estimation_residual"],
+                info["spectral_estimation_residual"],
+            )
+        for kind in ("vanilla", "scalar_matched", "spectral_soft"):
+            with self.assertRaises(FilterFailure) as bad:
+                filter_update(layout, u * float("inf"), Rule(kind))
+            self.assertEqual(bad.exception.info["status"], "nonfinite_proposal")
+
+    def test_status_and_estimate(self):
+        for expected, ratio in (("filtered", 0.1), ("no_trigger", 0.6)):
+            x = torch.diag(torch.tensor([1.0, ratio, 0.01], dtype=torch.float64))
+            for kind in ("spectral_soft", "scalar_matched"):
+                _, info, _ = filter_update(Slice(0, 9, x.shape), x.flatten(), Rule(kind))
+                self.assertEqual(info["status"], expected)
+                self.assertTrue(info["spectral_estimation_valid"])
+                self.assertAlmostEqual(
+                    info["sigma1_proposed"], torch.linalg.svdvals(x)[0].item(), places=6
+                )

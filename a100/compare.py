@@ -11,6 +11,12 @@ from .site import sha
 
 def read(folder):
     meta = json.loads((folder / "evaluation.json").read_text())
+    receipt = folder / "weights.json"
+    if sha(receipt) != meta["weights"]:
+        raise ValueError("weights receipt changed")
+    source = json.loads(receipt.read_text())
+    if any(meta[key] != source[key] for key in ("checkpoint", "hf")):
+        raise ValueError("evaluation source mismatch")
     panel = folder / "panel.json"
     if sha(panel) != meta["panel"]:
         raise ValueError("panel changed")

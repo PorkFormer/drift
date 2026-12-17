@@ -166,6 +166,22 @@ def compare(device):
     assert torch.equal(full(scaled)[0], origin)
     if not dist.get_rank():
         print("AMP_SKIP_PASS")
+    from a100.filters import FilterFailure
+
+    for kind in ("spectral_soft", "scalar_matched"):
+        failing = make(device, Rule(kind, iterations=1))
+        try:
+            update(failing, device)
+        except FilterFailure as exc:
+            assert exc.info["status"] == "spectral_nonconvergence"
+        else:
+            raise AssertionError("expected treatment to stop")
+        if not dist.get_rank():
+            event = json.loads(Path("failure.jsonl").read_text().splitlines()[-1])
+            assert event["filter_kind"] == kind and event["status"] == "spectral_nonconvergence"
+            assert event["optimizer_update_before"] == 0 and event["optimizer_update_after"] == 1
+            assert not event["filter_triggered"] and not event["spectral_estimation_valid"]
+            print("FAIL_CLOSED_PASS", kind)
     base, inactive = make(device, None), make(device, Rule("spectral_soft", sigma_floor=100.0))
     for model in (base, inactive):
         update(model, device)

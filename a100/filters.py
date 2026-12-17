@@ -98,6 +98,21 @@ class Slice:
         return self.reduce(torch.linalg.vector_norm(x, dtype=torch.float64).square()).sqrt().item()
 
 
+class FilterFailure(ArithmeticError):
+    """Structured, safe to log even for a nonfinite tensor."""
+
+    def __init__(self, status, reason, iterations=0, residual=None):
+        super().__init__(reason)
+        self.info = dict(
+            status=status,
+            failure_reason=reason,
+            spectral_estimation_valid=False,
+            power_iterations=iterations,
+            spectral_estimation_residual=residual,
+            filter_triggered=False,
+        )
+
+
 def top_one(layout, matrix, rule, warm, update):
     """Use a private random restart even when a previous direction is available."""
     gen = torch.Generator(device=matrix.device).manual_seed(rule.seed + update)
@@ -110,14 +125,19 @@ def top_one(layout, matrix, rule, warm, update):
         y = layout.mv(matrix, v)
         sigma = y.norm()
         if not sigma.isfinite() or sigma <= 0:
-            raise ArithmeticError("invalid singular estimate on nonzero update")
+            raise FilterFailure("spectral_nonconvergence", "invalid singular estimate", i)
         u = y / sigma
         w = layout.tmv(matrix, u)
         residual = (w - sigma * v).norm().div(sigma).item()
         if residual <= rule.tolerance and i >= min(3, rule.iterations):
             return sigma.item(), u, v, residual, i
         v = F.normalize(w, dim=0)
-    raise ArithmeticError(f"top-1 failed after {i} iterations, residual={residual}")
+    raise FilterFailure(
+        "spectral_nonconvergence",
+        "residual tolerance not reached",
+        i,
+        residual if isfinite(residual) else None,
+    )
 
 
 @torch.no_grad()
@@ -125,8 +145,12 @@ def filter_update(layout, delta, rule, warm=None, update=0):
     """Return accepted local delta, diagnostics and next warm start. Identity aliases delta."""
     norm = layout.norm(delta)
     if not isfinite(norm):
-        raise ArithmeticError("non-finite optimizer proposal")
+        raise FilterFailure("nonfinite_proposal", "non-finite optimizer proposal")
     info = dict(
+        status="disabled" if not rule.enabled or rule.alpha == 0 else "zero_update",
+        spectral_estimation_valid=None,
+        failure_reason=None,
+        power_iterations=0,
         norm_fro_proposed=norm,
         norm_fro_filtered=norm,
         filter_triggered=False,
@@ -136,9 +160,22 @@ def filter_update(layout, delta, rule, warm=None, update=0):
     if not norm or not rule.enabled or rule.alpha == 0:
         return delta, info, warm
     if rule.kind == "uniform_half":
-        info.update(norm_fro_filtered=0.5 * norm, filter_triggered=True, reduction_fraction=0.5)
+        info.update(
+            status="filtered",
+            norm_fro_filtered=0.5 * norm,
+            filter_triggered=True,
+            reduction_fraction=0.5,
+        )
         return delta * 0.5, info, warm
-    sigma, u, v, residual, iters = top_one(layout, layout.matrix(delta), rule, warm, update)
+    try:
+        sigma, u, v, residual, iters = top_one(layout, layout.matrix(delta), rule, warm, update)
+    except FilterFailure as exc:
+        # A failed estimate must never become a clipping direction or a normal no-trigger.
+        exc.info["norm_fro_proposed"] = norm
+        if rule.kind != "vanilla":
+            raise
+        info.update(exc.info)
+        return delta, info, warm
     rho = (sigma / norm) ** 2
     tail = max(0.0, norm**2 - sigma**2)
     direction = None
@@ -148,6 +185,8 @@ def filter_update(layout, delta, rule, warm=None, update=0):
     cap = max(rule.sigma_floor, sqrt(rule.tau / (1 - rule.tau) * tail))
     cut = rule.alpha * max(0.0, sigma - cap)
     info.update(
+        status="diagnostic" if rule.kind == "vanilla" else "no_trigger",
+        spectral_estimation_valid=True,
         sigma1_proposed=sigma,
         E1_proposed=sigma**2,
         Erest_proposed=tail,
@@ -171,6 +210,7 @@ def filter_update(layout, delta, rule, warm=None, update=0):
         accepted = torch.add(delta, direction, alpha=-cut)
     final = layout.norm(accepted)
     info.update(
+        status="filtered",
         filter_triggered=True,
         reduction_sigma1=cut,
         reduction_fraction=cut / sigma,

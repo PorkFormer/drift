@@ -32,8 +32,15 @@ def restore(engine, path):
         raise ValueError("unexpected checkpoint")
     adapter = engine.eh
     adapter.restore(path, step, initial=cfg["initial"])
-    if engine.lr_scheduler.last_epoch != step or adapter.updates != cfg["resume_updates"]:
-        raise ValueError("scheduler or Adam state incompatible")
+    from .restore import check_engine
+
+    check_engine(engine, path, cfg, step)
+
+
+def first_batch(loader, size):
+    from .restore import first_batch as check_cursor
+
+    check_cursor(loader, config(), size)
 
 
 def at_end(step):
@@ -64,6 +71,7 @@ def record(step, metrics, batch):
         k: cfg[k] for k in ("run_id", "source_checkpoint_step", "checkpoint_stage", "resume_integrity")
     }
     meta.update(
+        actor_loss=metrics["actor/loss"],
         actor_entropy=metrics["actor/entropy"],
         train_reward=metrics["critic/rewards/mean"],
         response_length_mean=metrics["response_length/mean"],
@@ -73,14 +81,6 @@ def record(step, metrics, batch):
     dest = root / "update_metrics.csv"
     with Path(__file__).with_name("update_metrics_columns.csv").open() as schema:
         fields = [r["column"] for r in csv.DictReader(schema)]
-    fields += [
-        "filter_ms",
-        "collectives",
-        "collective_ms",
-        "collective_bytes",
-        "power_iterations",
-        "write_error_bound",
-    ]
     with dest.open("a", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         if not stream.tell():

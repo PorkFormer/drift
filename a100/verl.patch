@@ -59,7 +59,16 @@
          self._load_checkpoint()
          self._publish_rollout_policy_version(self.global_steps)
          current_epoch = self.global_steps // len(self.train_dataloader)
-@@ -904,7 +905,7 @@
+@@ -675,6 +676,8 @@
+         for epoch in range(current_epoch, self.config.trainer.total_epochs):
+             for batch_dict in self.train_dataloader:
+                 candidate = DataProto.from_single_dict(batch_dict)
++                if self.global_steps == runtime.config()["resume_step"] + 1 and not num_gen_batches:
++                    runtime.first_batch(self.train_dataloader, len(candidate))
+                 generated_prompt_count = len(candidate)
+                 total_generated_prompt_count += generated_prompt_count
+                 candidate.meta_info["temperature"] = self.config.actor_rollout_ref.rollout.temperature
+@@ -904,7 +907,7 @@
                          redundant_time=self.config.trainer.esi_redundant_time,
                      )
                      if self.config.trainer.save_freq > 0 and (
@@ -68,7 +77,7 @@
                      ):
                          with marked_timer("save_checkpoint", timing_raw, color="green"):
                              self._save_checkpoint()
-@@ -943,11 +944,12 @@
+@@ -943,11 +946,12 @@
                          batch=batch, timing_raw=timing_raw, n_gpus=self.resource_pool_manager.get_n_gpus()
                      )
                  )
@@ -82,3 +91,37 @@
                      actor_rollout_wg = getattr(self, "actor_rollout_wg", None)
                      if hasattr(actor_rollout_wg, "async_calls_finalize_fn_exec"):
                          actor_rollout_wg.async_calls_finalize_fn_exec(blocking=True)
+--- a/verl/verl/utils/checkpoint/fsdp_checkpoint_manager.py
++++ b/verl/verl/utils/checkpoint/fsdp_checkpoint_manager.py
+@@ -183,4 +183,6 @@
+                 local_optim_path = copy_to_local(remote_optim_path)
+                 optimizer_state_dict = torch.load(local_optim_path, weights_only=False)
+                 self.optimizer.load_state_dict(optimizer_state_dict)
++                from a100.restore import check_moments
++                check_moments(self.optimizer, optimizer_state_dict)
+                 log_with_rank(f"Loaded optimizer from {remote_optim_path}", rank=self.rank, logger=logger)
+--- a/verl/verl/workers/rollout/vllm_rollout/utils.py
++++ b/verl/verl/workers/rollout/vllm_rollout/utils.py
+@@ -330,8 +330,12 @@
+         )
++        self._eh_verified = False
+         receiver.receive_weights(
+             on_bucket_received=lambda weights: self._update_weights(
+                 weights, peft_config=peft_config, base_sync_done=base_sync_done
+             )
+         )
++        from a100.runtime import config
++        if config()["phase"] != "formal" and not self._eh_verified:
++            raise RuntimeError("missing rollout embedding transfer")
+-
++
+         if self._is_qat_model:
+@@ -380,5 +384,7 @@
+                 logger.info("Loading standard weights (non-FP8, async)")
+                 for model in self._iter_all_models():
+                     model.load_weights(weights)
++                    from a100.restore import audit_bucket
++                    self._eh_verified |= audit_bucket(model, weights)
+-
++
+     def _get_zmq_handle(self) -> str:

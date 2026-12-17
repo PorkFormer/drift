@@ -8,12 +8,12 @@ ppo_outer_step,int,外层 PPO step
 global_optimizer_update,int,真实 optimizer update 的全局序号
 lr,float,优化器此 update 的学习率
 optimizer_step_skipped,bool,AMP 跳步与其他机制引起的真实跳步
-sigma1_proposed,float,完整候选全局 E/H 第一奇异值
+sigma1_proposed,float,候选单次全局 E/H 增量的第一奇异值估计
 E1_proposed,float,候选主项能量 sigma1^2
 Erest_proposed,float,候选除主项能量
 rho_proposed,float,候选主项能量占比
 norm_fro_proposed,float,候选完整矩阵 Frobenius 范数
-sigma1_filtered,float,已选择接受更新的首奇异值或注明近似口径
+sigma1_filtered,float,沿候选估计主方向的接受系数
 rho_filtered,float,过滤后主能量占比
 norm_fro_filtered,float,过滤后候选更新范数
 norm_fro_actual,float,权威权重实际写入增量范数
@@ -31,3 +31,16 @@ train_reward,float,原训练定义下的 train reward 可空
 response_length_mean,float,平均回答长度 可空
 truncation_rate,float,超长截断率 可空
 nonzero_advantage_group_rate,float,有效优势 group 比率 可空
+optimizer_update_before,int,Adam 更新前计数
+optimizer_update_after,int,Adam 更新后计数
+status,enum,单次尝试状态，失败与跳步保留在原始 JSONL
+spectrum_scope,string,单步全局候选估计，与窗口累计位移分开
+spectral_estimation_valid,bool,近似奇异对通过残差检查，未尝试时为空
+failure_reason,string,失败原因
+filter_ms,float,候选差分及过滤写回核验时间 ms
+collectives,int,适配器归约次数
+collective_ms,float,适配器通信时间 ms
+collective_bytes,int,本 rank 归约输入字节数
+power_iterations,int,实际幂迭代次数
+write_error_bound,float,写回舍入误差上限
+actor_loss,float,保留批次外层步的 actor loss

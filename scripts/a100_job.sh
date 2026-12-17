@@ -20,7 +20,7 @@ export APPTAINERENV_PYTHONPATH="$job/source/verl:$job/source:$job/source/analysi
 export APPTAINERENV_HF_HUB_OFFLINE=1 APPTAINERENV_HF_DATASETS_OFFLINE=1 APPTAINERENV_OMP_NUM_THREADS=1
 export APPTAINERENV_WANDB_MODE=offline APPTAINERENV_PYTHONUNBUFFERED=1
 args=()
-if [[ $1 != compare && $1 != fsdp-cpu && $1 != cpu && $1 != inventory ]]; then
+if [[ $1 != eval-smoke && $1 != compare && $1 != fsdp-cpu && $1 != cpu && $1 != inventory ]]; then
     : "${CUDA_VISIBLE_DEVICES:?scheduler GPU visibility required}"
     export APPTAINERENV_CUDA_VISIBLE_DEVICES="$CUDA_VISIBLE_DEVICES"
     args+=(--nv)
