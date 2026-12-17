@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+hostname -s > /dev/null
+cd "$(dirname "$0")/.."
+mkdir -p runs
+case "${1:-}" in
+    inventory|cpu|fsdp-cpu|compare) allocation=(-p debug -x cn1772 -c4 --mem=24G -t 00:20:00) ;;
+    gpu) allocation=(-p gpu5,gpu1 --gres=gpu:2 -c 16 -t 00:15:00) ;;
+    train) allocation=(-p gpu1 --gpus-per-node=8 --cpus-per-gpu=8 --mem=800G -t 7-00:00:00) ;;
+    eval) allocation=(-p gpu1,gpu5 --gpus-per-node=1 --cpus-per-gpu=8 --mem=96G -t 04:00:00) ;;
+    *) echo "Expected inventory|cpu|gpu|fsdp-cpu|train|eval|compare" >&2; exit 64 ;;
+esac
+if [[ $1 != inventory ]]; then
+    stage=$(mktemp -d "$PWD/runs/stage-XXXXXXXX")
+    export DRIFT_STAGE="$stage/source"
+    bash scripts/a100_prepare.sh "$DRIFT_STAGE"
+fi
+if [[ $1 == gpu ]]; then
+    exec yhrun --immediate=60 -N1 -n1 "${allocation[@]}" --output="$PWD/runs/%j.out" bash scripts/a100_job.sh "$@"
+fi
+exec yhbatch --parsable -N1 -n1 "${allocation[@]}" -o "$PWD/runs/%j.out" scripts/a100_job.sh "$@"

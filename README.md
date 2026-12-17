@@ -93,3 +93,9 @@ Phase II 复用同一配置、面板、打分器和请求种子。示例对应 B
 | E3 插值与功能几何 | [固定前缀的 NLL、KL、熵与 logits 分解](phase2/geometry.py) · [三个插值点的自由生成与断点续跑](phase2/grid_generate.py) |
 | E4 梯度传播与聚合 | [自然梯度、共享权重路径分解、交叉 VJP](phase2/gradients.py) · [几何与梯度结果汇总、绘图](phase2/mechanism_results.py) |
 | 资源与报告 | [阶段耗时与显存峰值](phase2/resources.py) · [Slurm 资源统计](analysis/accounting.py) · [Phase II 报告](phase2/report.py) |
+
+## A100 持续退化续训滤波
+
+[算法、验证结果与 HPC4 运行入口](a100/README.md) 使用独立的 verl 副本，在原生 AdamW 提出完整增量后处理共享 E/H。
+
+[原始设计文档](docs/A100_RLVR_Filter_Design/README.md) · [算法与实验方案](docs/A100_RLVR_Filter_Design/A100_Algorithm_and_Experiment_Plan_ZH.md) · [实现要求](docs/A100_RLVR_Filter_Design/CODEX_A100_IMPLEMENT_ZH.md) · [完整设计包](docs/A100_RLVR_Filter_Design_20261217.zip)

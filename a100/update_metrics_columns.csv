@@ -1,0 +1,33 @@
+column,unit_or_type,description
+run_id,string,A100 分支运行 ID
+source_checkpoint_step,int,实际存在的 A100 checkpoint step
+checkpoint_stage,enum,pre_anomaly|post_anomaly|uncertain
+resume_integrity,enum,exact_resume|partial_resume|weights_only_restart
+filter_kind,enum,vanilla|spectral_soft|scalar_matched|uniform_half|right_direction_budget
+ppo_outer_step,int,外层 PPO step
+global_optimizer_update,int,真实 optimizer update 的全局序号
+lr,float,优化器此 update 的学习率
+optimizer_step_skipped,bool,AMP 跳步与其他机制引起的真实跳步
+sigma1_proposed,float,完整候选全局 E/H 第一奇异值
+E1_proposed,float,候选主项能量 sigma1^2
+Erest_proposed,float,候选除主项能量
+rho_proposed,float,候选主项能量占比
+norm_fro_proposed,float,候选完整矩阵 Frobenius 范数
+sigma1_filtered,float,已选择接受更新的首奇异值或注明近似口径
+rho_filtered,float,过滤后主能量占比
+norm_fro_filtered,float,过滤后候选更新范数
+norm_fro_actual,float,权威权重实际写入增量范数
+write_error_fro,float,实际与预期过滤增量的误差
+filter_triggered,bool,是否干预
+reduction_sigma1,float,候选主项削减量
+reduction_fraction,float,削减主项占候选主项比例
+spectral_estimation_residual,float,top-1 特征对归一化残差
+update_walltime_ms,float,真实 update 耗时
+peak_gpu_memory_mib,float,当前进程峰值显存
+right_budget_state_norm,float,算法三状态 z 的范数；其他分支可空
+right_budget_radius,float,算法三固定预算；其他分支可空
+actor_entropy,float,原训练定义下的 actor entropy 可空
+train_reward,float,原训练定义下的 train reward 可空
+response_length_mean,float,平均回答长度 可空
+truncation_rate,float,超长截断率 可空
+nonzero_advantage_group_rate,float,有效优势 group 比率 可空

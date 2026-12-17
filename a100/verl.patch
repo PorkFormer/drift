@@ -1,0 +1,84 @@
+--- a/verl/verl/workers/engine/fsdp/transformer_impl.py
++++ b/verl/verl/workers/engine/fsdp/transformer_impl.py
+@@ -189,6 +189,8 @@
+         """
+         # This is used to import external_lib into the huggingface systems
+         self._build_model_optimizer()
++        from a100 import runtime
++        self.eh = runtime.attach(self)
+ 
+         self.checkpoint_manager = FSDPCheckpointManager(
+             model=self.module,
+@@ -691,6 +693,10 @@
+         if isinstance(grad_norm, DTensor):
+             grad_norm = grad_norm.full_tensor()
+ 
++        if self.eh is not None:
++            self.eh.outer = self.lr_scheduler.last_epoch + 1
++            self.eh.before()
++
+         if scaler is not None:
+             # scaler handles inf/nan skipping internally via _check_inf_per_device.
+             scaler.step(self.optimizer)
+@@ -702,6 +708,9 @@
+                 self.optimizer.zero_grad()
+             else:
+                 self.optimizer.step()
++
++        if self.eh is not None:
++            self.eh.after()
+ 
+         if self._qat_enabled:
+             from verl.utils.qat.core import invalidate_all_scales
+@@ -764,6 +773,8 @@
+         self.checkpoint_manager.save_checkpoint(
+             local_path=local_path, hdfs_path=hdfs_path, global_step=global_step, max_ckpt_to_keep=max_ckpt_to_keep
+         )
++        if self.eh is not None:
++            self.eh.save(local_path, global_step)
+ 
+         torch.distributed.barrier()
+         if self._is_offload_param:
+@@ -783,6 +794,9 @@
+         self.checkpoint_manager.load_checkpoint(
+             local_path=local_path, hdfs_path=hdfs_path, del_local_after_load=del_local_after_load
+         )
++        if self.eh is not None:
++            from a100 import runtime
++            runtime.restore(self, local_path)
+ 
+         torch.distributed.barrier()
+         if self._is_offload_param:
+--- a/verl/verl/experimental/probe_credit/dapo_trainer.py
++++ b/verl/verl/experimental/probe_credit/dapo_trainer.py
+@@ -648,6 +648,7 @@
+             config=OmegaConf.to_container(self.config, resolve=True),
+         )
+         self.global_steps = 0
++        from a100 import runtime
+         self._load_checkpoint()
+         self._publish_rollout_policy_version(self.global_steps)
+         current_epoch = self.global_steps // len(self.train_dataloader)
+@@ -904,7 +905,7 @@
+                         redundant_time=self.config.trainer.esi_redundant_time,
+                     )
+                     if self.config.trainer.save_freq > 0 and (
+-                        is_last_step or self.global_steps % self.config.trainer.save_freq == 0 or esi_close
++                        runtime.at_end(self.global_steps) or is_last_step or self.global_steps % self.config.trainer.save_freq == 0 or esi_close
+                     ):
+                         with marked_timer("save_checkpoint", timing_raw, color="green"):
+                             self._save_checkpoint()
+@@ -943,11 +944,12 @@
+                         batch=batch, timing_raw=timing_raw, n_gpus=self.resource_pool_manager.get_n_gpus()
+                     )
+                 )
++                runtime.record(self.global_steps, metrics, batch)
+                 self._flush_step_profile(timing_raw, metrics)
+                 logger.log(data=metrics, step=self.global_steps)
+                 progress_bar.update(1)
+                 self.max_steps_duration = max(self.max_steps_duration, timing_raw["step"])
+-                if self._profile_should_stop_after_step():
++                if runtime.at_end(self.global_steps) or self._profile_should_stop_after_step():
+                     actor_rollout_wg = getattr(self, "actor_rollout_wg", None)
+                     if hasattr(actor_rollout_wg, "async_calls_finalize_fn_exec"):
+                         actor_rollout_wg.async_calls_finalize_fn_exec(blocking=True)

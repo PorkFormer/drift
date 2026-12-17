@@ -1,0 +1,10 @@
+JobID|State|Elapsed|NodeList|ExitCode|AllocTRES
+4107555|COMPLETED|00:00:47|cn1773|0:0|billing=36,cpu=36,energy=4242,node=1
+4107572|COMPLETED|00:00:12|cn1773|0:0|billing=36,cpu=36,energy=1330,node=1
+4107592|COMPLETED|00:00:44|cn1771|0:0|billing=36,cpu=36,energy=5271,node=1
+4107593|COMPLETED|00:00:57|gsn12|0:0|billing=16,cpu=16,energy=23630,gres/gpu:tesla=2,node=1
+4107622|COMPLETED|00:00:30|cn1773|0:0|billing=36,cpu=36,energy=3365,node=1
+4107628|COMPLETED|00:00:48|cn1771|0:0|billing=36,cpu=36,energy=5450,node=1
+4107629|COMPLETED|00:00:52|gsn12|0:0|billing=8,cpu=8,energy=21340,gres/gpu:tesla=2,node=1
+4107632|COMPLETED|00:00:45|cn1773|0:0|billing=36,cpu=36,energy=5028,node=1
+4107633|COMPLETED|00:00:50|gsn12|0:0|billing=8,cpu=8,energy=21012,gres/gpu:tesla=2,node=1

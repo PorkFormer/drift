@@ -1,0 +1,29 @@
+node=cn1773 job=4107622 mode=cpu
+INFO:    gocryptfs not found, will not be able to use gocryptfs
+test_budget (a100.tests.test_filters.Filters.test_budget) ... ok
+test_direction_change (a100.tests.test_filters.Filters.test_direction_change) ... ok
+test_failure (a100.tests.test_filters.Filters.test_failure) ... ok
+test_oracle (a100.tests.test_filters.Filters.test_oracle) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.227s
+
+OK
+[Gloo] Rank 0 is connected to 2[Gloo] Rank  peer ranks. [Gloo] Rank 2Expected number of connected peer ranks is : 1 is connected to 2 is connected to 2
+2 peer ranks.  peer ranks. Expected number of connected peer ranks is : Expected number of connected peer ranks is : 22
+
+GLOO_ORACLE_PASS
+test_build (a100.tests.test_launch.Integration.test_build) ... <frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyPacked has no __module__ attribute
+<frozen importlib._bootstrap>:488: DeprecationWarning: builtin type SwigPyObject has no __module__ attribute
+[validate_config] All configuration checks passed successfully!
+DAPO_CONFIG_PASS
+ok
+test_join (a100.tests.test_launch.Integration.test_join) ... ok
+test_paired (a100.tests.test_launch.Integration.test_paired) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 8.884s
+
+OK
+sys:1: DeprecationWarning: builtin type swigvarlink has no __module__ attribute
+PANEL_PASS
