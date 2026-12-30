@@ -113,7 +113,7 @@ def check_replica(model, embedding, rank, world):
 def audit_bucket(model, weights):
     from .runtime import config
 
-    if config()["phase"] == "formal":
+    if config()["phase"] == "formal" and not config().get("cumulative"):
         return False
     for name, tensor in weights:
         if name == "model.embed_tokens.weight":

@@ -30,6 +30,15 @@
  
          if self._qat_enabled:
              from verl.utils.qat.core import invalidate_all_scales
+@@ -714,6 +723,8 @@
+         """
+         Advance FSDP scheduler and return updated learning rate.
+         """
++        if self.eh is not None:
++            self.eh.finish_actor()
+         self.lr_scheduler.step()
+         lr = self.lr_scheduler.get_last_lr()[0]  # only return the first group
+         return lr
 @@ -764,6 +773,8 @@
          self.checkpoint_manager.save_checkpoint(
              local_path=local_path, hdfs_path=hdfs_path, global_step=global_step, max_ckpt_to_keep=max_ckpt_to_keep
@@ -49,8 +58,44 @@
  
          torch.distributed.barrier()
          if self._is_offload_param:
+@@ -1078,6 +1092,9 @@
+             data=micro_batch, key="calculate_sum_pi_squared", default=False
+         )
+         distillation_use_topk = tu.get_non_tensor_data(data=micro_batch, key="distillation_use_topk", default=False)
++        from a100 import policy_support, runtime
++        policy_cfg = runtime.config() if self.eh is not None else {}
++        mask267 = policy_support.check_path(policy_cfg, use_remove_padding, use_fused_kernels)
+
+         if calculate_sum_pi_squared and use_fused_kernels:
+             raise NotImplementedError(
+@@ -1112,6 +1129,8 @@
+             else:
+                 logits_rmpad = output.logits.squeeze(0)  # (total_nnz, vocab_size)
+                 logits_rmpad.div_(temperature_rmpad.clamp(min=1e-8).unsqueeze(-1).to(logits_rmpad.dtype))
++                if mask267:
++                    policy_support.apply(logits_rmpad, input_ids_rmpad_rolled, policy_cfg)
+
+                 # if use_sp: ((total_nnz / sp) + pad) ; if not use_sp: (batch, seqlen)
+                 inplace_backward = True
 --- a/verl/verl/experimental/probe_credit/dapo_trainer.py
 +++ b/verl/verl/experimental/probe_credit/dapo_trainer.py
+@@ -533,6 +533,8 @@
+             with marked_timer("old_log_prob", timing_raw, color="blue"):
+                 old_log_prob, old_log_prob_mfu = self._compute_old_log_prob(batch)
+                 entropys = old_log_prob.batch.pop("entropys")
++                from a100 import runtime
++                runtime.tails.watch(self, batch, runtime.config(), entropy=entropys)
+                 actor_config = self.config.actor_rollout_ref.actor
+                 entropy_agg = agg_loss(
+                     loss_mat=entropys,
+@@ -568,5 +568,7 @@
+                 batch = self._compute_probe_credit_advantage(batch, metrics)
+         with self._profile_candidate_stage("actor_update", actor_metadata):
+             with marked_timer("update_actor", timing_raw, color="red"):
++                from a100 import runtime
++                runtime.tails.watch(self, batch, runtime.config())
+                 actor_output = self._update_actor(batch)
+         return batch, actor_output
 @@ -648,6 +648,7 @@
              config=OmegaConf.to_container(self.config, resolve=True),
          )
@@ -68,6 +113,22 @@
                  generated_prompt_count = len(candidate)
                  total_generated_prompt_count += generated_prompt_count
                  candidate.meta_info["temperature"] = self.config.actor_rollout_ref.rollout.temperature
+@@ -751,6 +751,7 @@
+                         timing_raw,
+                         num_gen_batches,
+                     )
++                    runtime.tails.watch(self, candidate, runtime.config(), candidate=num_gen_batches)
+                     metric_name = self._effective_filter_metric()
+                     self._capture_nondeterminism_boundary(
+                         2,
+@@ -889,6 +892,7 @@
+                         batch, correction_metrics = compute_rollout_correction_and_add_to_batch(
+                             batch, rollout_corr_config
+                         )
+                         metrics.update(correction_metrics)
++                    runtime.actor_boundary(self, batch)
+                     batch, actor_output = self._compute_advantage_and_actor_update(batch, metrics, timing_raw)
+                     metrics.update(reduce_metrics(actor_output.meta_info["metrics"]))
 @@ -904,7 +907,7 @@
                          redundant_time=self.config.trainer.esi_redundant_time,
                      )
@@ -111,7 +172,7 @@
              )
          )
 +        from a100.runtime import config
-+        if config()["phase"] != "formal" and not self._eh_verified:
++        if (config()["phase"] != "formal" or config().get("cumulative")) and not self._eh_verified:
 +            raise RuntimeError("missing rollout embedding transfer")
 -
 +
@@ -125,3 +186,19 @@
 -
 +
      def _get_zmq_handle(self) -> str:
+--- a/verl/verl/experimental/agent_loop/agent_loop.py
++++ b/verl/verl/experimental/agent_loop/agent_loop.py
+@@ -529,6 +529,13 @@
+             sampling_params["top_p"] = config.val_kwargs.top_p
+             sampling_params["top_k"] = config.val_kwargs.top_k
+             sampling_params["temperature"] = config.val_kwargs.temperature
++        else:
++            # vLLM checks generated IDs only. Preserve native EOS and the terminal logprob.
++            marker = self.tokenizer.convert_tokens_to_ids("<|im_end|>")
++            if (self.tokenizer.eos_token_id, marker) != (151643, 151645):
++                raise ValueError("unexpected DRIFT training tokenizer")
++            sampling_params["stop_token_ids"] = [marker]
++            sampling_params["ignore_eos"] = False
+
+         # by default, we assume it's a single turn agent
+         if "agent_name" not in batch.non_tensor_batch:

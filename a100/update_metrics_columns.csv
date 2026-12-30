@@ -44,3 +44,6 @@ collective_bytes,int,本 rank 归约输入字节数
 power_iterations,int,实际幂迭代次数
 write_error_bound,float,写回舍入误差上限
 actor_loss,float,保留批次外层步的 actor loss
+norm_spectral_minus_scalar,float,同一候选和同一估计方向下两种方案的差值范数
+norm_actual_minus_proposed,float,真实主参数增量与原生候选的差值范数
+spectral_nonconvergence,bool,谱估计未收敛

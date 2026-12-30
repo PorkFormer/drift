@@ -6,6 +6,7 @@ import os
 from functools import lru_cache
 from pathlib import Path
 
+from . import tails
 from .adapter import Adapter
 from .filters import Rule
 
@@ -22,6 +23,14 @@ def attach(engine):
     adapter = Adapter(engine.module, engine.optimizer, Rule(**cfg["rule"]), cfg["output"])
     if [adapter.layout.m, adapter.layout.n] != cfg["shape"]:
         raise RuntimeError("unexpected embedding shape")
+    if cfg.get("cumulative"):
+        from .cumulative import Reference
+        adapter.reference = Reference(adapter.root, cfg["updates_per_step"], cfg["resume_step"], cfg["resume_updates"])
+    if cfg.get("ppo_spectrum"):
+        from .ppo_spectrum import StepSpectrum
+
+        adapter.ppo = StepSpectrum(adapter.layout, adapter.layout.split_rows, adapter.root,
+                                   cfg["updates_per_step"], cfg["resume_step"], cfg["resume_updates"])
     return adapter
 
 
@@ -47,6 +56,20 @@ def at_end(step):
     return step == config()["stop_step"]
 
 
+def actor_boundary(trainer, batch):
+    cfg = config()
+    if not cfg.get("cumulative"):
+        return
+    step = int(trainer.global_steps)
+    actual = trainer._validate_rollout_policy_version(batch)
+    published = int(trainer._rollout_policy_version)
+    if not (actual == published == step-1 and cfg["resume_step"] < step <= cfg["stop_step"]):
+        raise ValueError("wrong rollout version or actor step")
+    updates = cfg["resume_updates"] + (step-1-cfg["resume_step"])*cfg["updates_per_step"]
+    with (Path(cfg["output"]) / f"behavior_{step}.json").open("x") as f:
+        json.dump(dict(step=step, actual=actual, published=published, updates=updates), f)
+
+
 def record(step, metrics, batch):
     cfg = config()
     root = Path(cfg["output"])
@@ -63,6 +86,8 @@ def record(step, metrics, batch):
         != list(range(expected - len(rows) + 1, expected + 1))
     ):
         raise RuntimeError("unmatched update budget or skipped Adam step; see updates.jsonl")
+    if cfg.get('cumulative') and 'train/num_gen_batches' in metrics:
+        tails.finish(cfg, step, metrics)
     groups = {}
     valid = ((batch.batch["advantages"] != 0) & batch.batch["response_mask"].bool()).any(-1)
     for uid, nonzero in zip(batch.non_tensor_batch["uid"], valid.tolist(), strict=True):
@@ -81,6 +106,14 @@ def record(step, metrics, batch):
     dest = root / "update_metrics.csv"
     with Path(__file__).with_name("update_metrics_columns.csv").open() as schema:
         fields = [r["column"] for r in csv.DictReader(schema)]
+    if cfg.get("cumulative"):
+        if metrics["training/rollout_policy_version"] != step-1 or any(
+            r["minibatch_index"] != i or r["reference_initialization_step"] != step
+            or r["rollout_policy_version"] != step-1 or r["reference_adam_step"] != expected-len(rows)
+            for i, r in enumerate(rows, 1)
+        ):
+            raise RuntimeError("invalid reference history")
+        fields += sorted(set(rows[0]) - set(fields))
     with dest.open("a", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
         if not stream.tell():

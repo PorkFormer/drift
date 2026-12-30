@@ -1,5 +1,7 @@
 # Qwen3-4B Vanilla DAPO 的 E/H 更新滤波
 
+[Fixed L2 与 Directional Accumulation Constraint · 实现、配置与训练指标](l2_dac/README.md)
+
 [现场清单](evidence/checkpoint_inventory.csv) · [技术核验报告](REPORT_ZH.md) · [原训练接入补丁](verl.patch) · [逐更新字段](update_metrics_columns.csv)
 
 ## 设计与限制

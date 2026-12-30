@@ -38,10 +38,29 @@ def read(folder):
     return meta, sets
 
 
-def compare(left, right):
+def protocol_files(root, meta):
+    stage = root / "source"
+    manifest = stage / "manifest.sha256"
+    if sha(manifest) != meta["implementation"]:
+        raise ValueError("changed evaluation manifest")
+    files = {name: digest for digest, name in (line.split() for line in manifest.read_text().splitlines())}
+    keys = ["a100/evaluate.py", "a100/site.py", "analysis/protocol.lock.json"]
+    keys += ["analysis/" + name + ".py" for name in ("panel", "worker", "modules", "protocol", "common", "math_dapo")]
+    if not all(sha(stage / k) == files[k] for k in keys):
+        raise ValueError("changed inference or scoring code")
+    return [files[k] for k in keys]
+
+
+def compare(left, right, *, v2_stage=None):
     a, x = read(left)
     b, y = read(right)
-    if any(a[k] != b[k] for k in ("panel", "implementation")):
+    if a["panel"] != b["panel"]:
+        raise ValueError("incompatible panels")
+    if a["implementation"] != b["implementation"] and not (
+        v2_stage and {a["implementation"], b["implementation"]} ==
+        {v2_stage, "149a010e83ab11f8d97a5e1b8d7b53337f1093858efc2aa7fefd490f481c68a4"}
+        and protocol_files(left, a) == protocol_files(right, b)
+    ):
         raise ValueError("incompatible evaluations")
     result = dict(baseline=a["checkpoint"], treatment=b["checkpoint"], draws=10000, seed=42)
     rng = np.random.default_rng(42)

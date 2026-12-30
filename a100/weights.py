@@ -3,8 +3,8 @@
 import csv
 import hashlib
 import json
-import subprocess
-import sys
+import shutil
+import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -126,6 +126,38 @@ def native_match(actor, folder, mapping):
     return native_hashes
 
 
+def merge_fp32(actor, folder):
+    """Reconstitute Qwen FP32 weights without verl model_merger's BF16 downcast."""
+    from safetensors.torch import save_file
+    for src in (actor / "huggingface").iterdir():
+        if src.is_file() and src.suffix in (".json", ".txt", ".jinja") and not src.name.endswith(".index.json"):
+            shutil.copyfile(src, folder / src.name)
+    merged, offsets = {}, {}
+    for rank in range(8):
+        state = torch.load(actor / f"model_world_size_8_rank_{rank}.pt", map_location="cpu",
+                           weights_only=False, mmap=True)
+        for key, value in state.items():
+            if key == HEAD:
+                continue
+            if (value.dtype != torch.float32 or value.placements != (torch.distributed.tensor.Shard(0),)
+                    or value.device_mesh.mesh.tolist() != list(range(8))):
+                raise ValueError(f"unexpected shard {key}")
+            local = value.to_local()
+            if not rank:
+                merged[key] = torch.empty(tuple(value.shape), dtype=torch.float32)
+                offsets[key] = 0
+            merged[key].narrow(0, offsets[key], len(local)).copy_(local)
+            offsets[key] += len(local)
+        del state, value, local
+    if any(offsets[k] != len(v) for k, v in merged.items()):
+        raise ValueError("incomplete FP32 reconstruction")
+    save_file(merged, folder / "model.safetensors", metadata={"format": "pt"})
+
+
+# Keep the temporary export alive for the evaluator, including model loading.
+_TEMP_HF = []
+
+
 def prepare(checkpoint, out, force_merge=False):
     from transformers import AutoConfig, AutoModelForCausalLM
 
@@ -140,23 +172,10 @@ def prepare(checkpoint, out, force_merge=False):
         folder = out / "merged_hf"
         if folder.resolve().is_relative_to(path) or (out / "source/BASE").read_text().strip() != COMMIT:
             raise ValueError("unsafe merge destination or wrong verl version")
-        folder.mkdir()
-        subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "verl.model_merger",
-                "merge",
-                "--backend",
-                "fsdp",
-                "--local_dir",
-                str(actor),
-                "--target_dir",
-                str(folder),
-                "--use_cpu_initialization",
-            ],
-            check=True,
-        )
+        temporary = tempfile.TemporaryDirectory(prefix="fp32-", dir=out)
+        _TEMP_HF.append(temporary)
+        folder = Path(temporary.name)
+        merge_fp32(actor, folder)
     cfg = AutoConfig.from_pretrained(folder, local_files_only=True)
     if (
         cfg.model_type != "qwen3"
@@ -175,6 +194,7 @@ def prepare(checkpoint, out, force_merge=False):
         checkpoint=str(path),
         hf=str(folder),
         merged=folder != original,
+        temporary_fp32=folder != original,
         verl=COMMIT,
         tensors=len(mapping),
         native_sha256=native,

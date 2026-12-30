@@ -9,6 +9,9 @@ import torch.distributed as dist
 import torch.nn.functional as F
 
 
+from .v2_audit import ARMS as V2
+
+
 @dataclass(frozen=True)
 class Rule:
     kind: str
@@ -21,7 +24,7 @@ class Rule:
     seed: int = 20261217
 
     def __post_init__(self):
-        if self.kind not in ("vanilla", "scalar_matched", "spectral_soft", "uniform_half"):
+        if self.kind not in ("vanilla", "scalar_matched", "spectral_soft", "uniform_half", *V2):
             raise ValueError("unknown first-stage filter")
         if not (0.5 <= self.tau < 1 and 0 <= self.alpha <= 1 and 0 <= self.sigma_floor < float("inf")):
             raise ValueError("invalid cap parameters")
@@ -143,6 +146,8 @@ def top_one(layout, matrix, rule, warm, update):
 @torch.no_grad()
 def filter_update(layout, delta, rule, warm=None, update=0):
     """Return accepted local delta, diagnostics and next warm start. Identity aliases delta."""
+    if rule.kind in V2:
+        raise ValueError("V2 requires a verified rollout reference")
     norm = layout.norm(delta)
     if not isfinite(norm):
         raise FilterFailure("nonfinite_proposal", "non-finite optimizer proposal")
@@ -187,6 +192,7 @@ def filter_update(layout, delta, rule, warm=None, update=0):
     info.update(
         status="diagnostic" if rule.kind == "vanilla" else "no_trigger",
         spectral_estimation_valid=True,
+        norm_spectral_minus_scalar=0.0,
         sigma1_proposed=sigma,
         E1_proposed=sigma**2,
         Erest_proposed=tail,
@@ -196,18 +202,24 @@ def filter_update(layout, delta, rule, warm=None, update=0):
         spectral_estimation_residual=residual,
         power_iterations=iters,
     )
-    if not cut or rule.kind == "vanilla":
+    if not cut:
+        return delta, info, v
+    # Measure both counterfactuals on exactly this local proposal and direction.
+    if direction is None:
+        direction = layout.outer(u, v)
+    scale = sqrt(tail + (sigma - cut) ** 2) / norm
+    if not 0 <= scale <= 1:
+        raise ArithmeticError(f"invalid matched scale {scale}")
+    spectral = torch.add(delta, direction, alpha=-cut)
+    scalar = delta * scale
+    info["norm_spectral_minus_scalar"] = layout.norm(spectral - scalar)
+    if rule.kind == "vanilla":
         return delta, info, v
     if rule.kind == "scalar_matched":
-        scale = sqrt(tail + (sigma - cut) ** 2) / norm
-        if not 0 <= scale <= 1:
-            raise ArithmeticError(f"invalid matched scale {scale}")
-        accepted = delta * scale
+        accepted = scalar
         cut = sigma * (1 - scale)
     else:
-        if direction is None:
-            direction = layout.outer(u, v)
-        accepted = torch.add(delta, direction, alpha=-cut)
+        accepted = spectral
     final = layout.norm(accepted)
     info.update(
         status="filtered",

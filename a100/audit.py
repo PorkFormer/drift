@@ -26,7 +26,12 @@ def summarize(root):
         triggers=triggers,
         trigger_rate=triggers / len(accepted) if accepted else None,
     )
+    if accepted and "step_amplified" in accepted[0]:
+        n = sum(r["step_amplified"] for r in accepted)
+        summary.update(scope="rollout_cumulative", amplified=n, amplified_rate=n/len(accepted),
+                       amplified_from_zero=sum(r["step_amplified"] and not r["norm_step_candidate"] for r in accepted))
     for key in (
+        "step_amplification",
         "power_iterations",
         "spectral_estimation_residual",
         "filter_ms",

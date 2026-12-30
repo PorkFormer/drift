@@ -1,0 +1,28 @@
+{
+  "shape": [
+    151936,
+    2560
+  ],
+  "seed": 42,
+  "resume_step": 150,
+  "stop_step": 200,
+  "updates_per_step": 16,
+  "fresh_adam": true,
+  "mask267": true,
+  "train_stop_token_ids": [
+    151643,
+    151645
+  ],
+  "validation_stop_token_ids": [
+    151643
+  ],
+  "tail_mask": true,
+  "fixed_level": 2,
+  "threshold_basis": "rollout_cumulative",
+  "code_commit": "b3758a2e6023c3ecadfdf8c628dae94121920b18",
+  "implementation": "c7e7446895a540002e3187c8b3b7f9a494bcbf90476f0c039b3128be3159cd0e",
+  "extension": "bc3ebc5b2045f4d01380a1344387d7f65970e289bb70026cf24c2ede10a52b1e",
+  "job_id": 4164797,
+  "snapshot_end": 200,
+  "complete": true
+}

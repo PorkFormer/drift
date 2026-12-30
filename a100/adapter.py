@@ -9,7 +9,7 @@ import torch
 import torch.distributed as dist
 from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 
-from .filters import Slice, filter_update
+from .filters import V2, Slice, filter_update
 
 
 def target(model, optimizer):
@@ -60,6 +60,7 @@ def target(model, optimizer):
         cursor += length
     if cursor != layout.m * layout.n:
         raise ValueError("E/H coverage incomplete")
+    layout.split_rows = sorted({a // layout.n for a, size, _, _ in entries if size and a % layout.n})
     return flat, offset, layout
 
 
@@ -73,6 +74,8 @@ class Adapter:
         self.updates = self.counter()
         self.outer = 1
         self.pending = None
+        self.ppo = None
+        self.reference = None
 
     def counter(self):
         state = self.optimizer.state.get(self.flat, {})
@@ -96,6 +99,10 @@ class Adapter:
             torch.cuda.synchronize()
         self.started = time.perf_counter()
         self.pending = self.local().clone()
+        if self.rule.kind in V2:
+            if self.reference is None:
+                raise ValueError("missing behavior boundary")
+            self.reference.begin(self.outer, self.updates, self.pending)
         # Optimizer.load_state_dict replaces the group dictionaries.
         (group,) = [g for g in self.optimizer.param_groups for p in g["params"] if p is self.flat]
         self.lr = float(group["lr"])
@@ -129,24 +136,36 @@ class Adapter:
                 raise RuntimeError("skipped step changed weights")
         else:
             begin = time.perf_counter()
-            delta = actual - old
             try:
-                accepted, info, warm = filter_update(self.layout, delta, self.rule, self.warm, count)
-                if info["filter_triggered"]:
-                    actual.copy_(old + accepted)
-                written = actual - old
-                error = self.layout.norm(written - accepted)
-                # Bound rounding by FP32 storage precision, not by update magnitude.
-                bound = torch.finfo(actual.dtype).eps * self.layout.norm(actual)
-                if not error <= bound:
-                    raise ArithmeticError(f"write error {error} > {bound}")
-                row.update(
-                    info,
-                    norm_fro_actual=self.layout.norm(written),
-                    write_error_fro=error,
-                    write_error_bound=bound,
-                    filter_ms=1000 * (time.perf_counter() - begin),
-                )
+                if self.reference is not None:
+                    from .cumulative import apply
+                    info, warm = apply(self.layout, old, actual, self.reference.weight, self.rule,
+                                       self.warm, count, self.reference.index == 0)
+                    row.update(info, **self.reference.advance(count))
+                    row["filter_ms"] = 1000 * (time.perf_counter() - begin)
+                else:
+                    delta = actual - old
+                    accepted, info, warm = filter_update(self.layout, delta, self.rule, self.warm, count)
+                    if info["filter_triggered"]:
+                        actual.copy_(old + accepted)
+                    written = actual - old
+                    error = self.layout.norm(written - accepted)
+                    # Bound rounding by FP32 storage precision, not by update magnitude.
+                    bound = torch.finfo(actual.dtype).eps * self.layout.norm(actual)
+                    if not error <= bound:
+                        raise ArithmeticError(f"write error {error} > {bound}")
+                    row.update(
+                        info,
+                        norm_fro_actual=self.layout.norm(written),
+                        norm_actual_minus_proposed=self.layout.norm(written - delta)
+                        if info["filter_triggered"]
+                        else error,
+                        spectral_nonconvergence=info["status"] == "spectral_nonconvergence",
+                        write_error_fro=error,
+                        write_error_bound=bound,
+                        filter_ms=1000 * (time.perf_counter() - begin),
+                    )
+                    del delta, written, accepted
             except ArithmeticError as exc:
                 row.update(status="write_or_numeric_failure", error=str(exc))
                 row.update(getattr(exc, "info", {}))
@@ -160,6 +179,8 @@ class Adapter:
             peak_gpu_memory_mib=torch.cuda.max_memory_allocated() / 2**20 if actual.is_cuda else 0.0,
         )
         self.log("updates", row)
+        if self.ppo is not None and advance:
+            self.ppo.observe(row, old, actual)
         return row
 
     def log(self, name, row):
@@ -170,7 +191,14 @@ class Adapter:
     def sidecar(self, path):
         return Path(path) / f"filter_state_rank_{self.rank}.pt"
 
+    def finish_actor(self):
+        if self.reference is not None:
+            self.reference.finish(self.outer, self.counter())
+
     def save(self, path, step):
+        if self.reference is not None and (self.reference.weight is not None
+                                           or self.reference.completed != step):
+            raise ValueError("mid-PPO checkpoints unsupported")
         if self.updates != self.counter() or step != self.outer:
             raise ValueError("checkpoint boundary mismatch")
         file = self.sidecar(path)
@@ -208,6 +236,9 @@ class Adapter:
             ):
                 raise ValueError("incompatible filter checkpoint")
             self.warm = state["warm"]
+        if self.reference is not None and (self.reference.completed != step or
+                                           self.reference.last != self.updates or self.reference.weight is not None):
+            raise ValueError("wrong V2 resume boundary")
         self.outer = step + 1
         self.log(
             "restored",

@@ -1,0 +1,98 @@
+{
+  "baseline": "Vanilla S200",
+  "treatment": "Fixed L2 S200",
+  "draws": 10000,
+  "seed": 42,
+  "MATH128": {
+    "pass@1": {
+      "baseline": 0.58984375,
+      "treatment": 0.62890625,
+      "delta": 0.0390625,
+      "paired_95": [
+        0.009765625,
+        0.068359375
+      ]
+    },
+    "length": {
+      "baseline": 3566.666015625,
+      "treatment": 2462.310546875,
+      "delta": -1104.35546875,
+      "paired_95": [
+        -1442.87001953125,
+        -779.3585937500001
+      ]
+    },
+    "truncation": {
+      "baseline": 0.318359375,
+      "treatment": 0.017578125,
+      "delta": -0.30078125,
+      "paired_95": [
+        -0.3671875,
+        -0.236328125
+      ]
+    },
+    "valid": {
+      "baseline": 0.8203125,
+      "treatment": 0.978515625,
+      "delta": 0.158203125,
+      "paired_95": [
+        0.111328125,
+        0.208984375
+      ]
+    }
+  },
+  "AIME60": {
+    "pass@1": {
+      "baseline": 0.18333333333333332,
+      "treatment": 0.21666666666666667,
+      "delta": 0.03333333333333333,
+      "paired_95": [
+        0.0,
+        0.06666666666666667
+      ]
+    },
+    "length": {
+      "baseline": 6304.333333333333,
+      "treatment": 4328.858333333334,
+      "delta": -1975.475,
+      "paired_95": [
+        -2409.2194791666666,
+        -1529.8612500000004
+      ]
+    },
+    "truncation": {
+      "baseline": 0.65,
+      "treatment": 0.016666666666666666,
+      "delta": -0.6333333333333333,
+      "paired_95": [
+        -0.725,
+        -0.5333333333333333
+      ]
+    },
+    "valid": {
+      "baseline": 0.35,
+      "treatment": 0.975,
+      "delta": 0.625,
+      "paired_95": [
+        0.5291666666666667,
+        0.7166666666666667
+      ]
+    }
+  },
+  "Vanilla": {
+    "critic/rewards/mean": -0.2272484317421913,
+    "train/dynamic_sampling_accept_rate": 0.47975260416666665,
+    "response_length/mean": 4707.948779296875,
+    "response_length/clip_ratio": 0.290185546875,
+    "actor/entropy": 1.4841728210449219,
+    "actor/grad_norm": 1.8357206202112137
+  },
+  "L2": {
+    "critic/rewards/mean": 0.03885052313562483,
+    "train/dynamic_sampling_accept_rate": 0.4820638020833333,
+    "response_length/mean": 4025.8505615234376,
+    "response_length/clip_ratio": 0.030517578125,
+    "actor/entropy": 0.6028439626097679,
+    "actor/grad_norm": 0.24516173279844225
+  }
+}

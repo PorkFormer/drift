@@ -1,0 +1,30 @@
+{
+  "mode": "direction10",
+  "shape": [
+    151936,
+    2560
+  ],
+  "seed": 42,
+  "resume_step": 150,
+  "stop_step": 200,
+  "updates_per_step": 16,
+  "fresh_adam": true,
+  "mask267": false,
+  "train_stop_token_ids": [],
+  "validation_stop_token_ids": [
+    151643
+  ],
+  "native_eos": 151643,
+  "tail_mask": false,
+  "projection_interval": "ppo_step",
+  "window": 10,
+  "threshold": 1.95,
+  "strength": 0.5,
+  "threshold_basis": "global_253_A10",
+  "code_commit": "b3758a2e6023c3ecadfdf8c628dae94121920b18",
+  "implementation": "16682d3a9f134b997c3abdc708f7771d329f80338e89cba8b3cddb506d3d6732",
+  "config_sha": "245c8325b63223e8354350cc20d3837354447a18571e387a45c61800aad66dbb",
+  "job_id": 4181550,
+  "snapshot_end": 166,
+  "complete": false
+}
