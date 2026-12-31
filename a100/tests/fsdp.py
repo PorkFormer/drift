@@ -82,7 +82,7 @@ def full(engine):
         )
 
 
-def update(engine, device, skip=False):
+def update(engine, device, skip=False, end_outer=True):
     from verl.workers.engine.fsdp.transformer_impl import FSDPEngine
 
     engine.optimizer.zero_grad()
@@ -97,7 +97,7 @@ def update(engine, device, skip=False):
         engine.optimizer.step()
     else:
         FSDPEngine.optimizer_step(engine)
-    if not skip:
+    if not skip and end_outer:
         engine.lr_scheduler.step()
 
 
@@ -105,9 +105,115 @@ def snapshot(engine):
     return (full(engine), engine.optimizer.state_dict(), engine.lr_scheduler.state_dict())
 
 
+def test_ppo(device):
+    from a100.ppo_spectrum import StepSpectrum, verify_steps
+
+    for enabled in (False, True):
+        engine = make(device, Rule("scalar_matched"))
+        eh = engine.eh
+        if enabled:
+            eh.ppo = StepSpectrum(eh.layout, eh.layout.split_rows, Path.cwd(), 16, 0, 0)
+        start = full(engine)[0]
+        for i in range(16):
+            update(engine, device, end_outer=(i == 15))
+        state = snapshot(engine)
+        if not enabled:
+            baseline = state
+            expected_warm = eh.warm
+            expected_rng = torch.get_rng_state()
+        else:
+            torch.testing.assert_close(state, baseline, rtol=0, atol=0)
+            assert torch.equal(expected_warm, eh.warm) and torch.equal(expected_rng, torch.get_rng_state())
+    if not dist.get_rank():
+        assert verify_steps(Path.cwd(), dict(updates_per_step=16, resume_step=0,
+                            stop_step=1, resume_updates=0, shape=SHAPE)) == 1
+        row = json.loads(Path("ppo_spectrum.jsonl").read_text())
+        s = torch.linalg.svdvals(state[0][0].double() - start.double())
+        assert abs(row["ppo_E1"] - s[0].square().item()) < 1e-12
+        assert abs(row["ppo_energy"] - s.square().sum().item()) < 1e-12
+        assert row["ppo_right_cosine"] is None
+        print("PPO_FSDP_MATCH_SVD_AND_UNCHANGED_PASS")
+
+
+def test_v2(device, reload):
+    from a100 import runtime
+    from a100.filters import V2
+    from a100.cumulative import Reference
+    from verl.workers.engine.fsdp.transformer_impl import FSDPEngine
+
+    directory = Path.cwd() / "v2"
+    directory.mkdir(exist_ok=True)
+    ckpt = directory / "global_step_1"
+    rank = dist.get_rank()
+    if not reload and not rank:
+        for step in (1, 2):
+            (directory / f"behavior_{step}.json").write_text(json.dumps(
+                dict(step=step, published=step-1, actual=step-1, updates=2*(step-1))))
+    dist.barrier()
+    for kind in (V2[:1] if reload else (None, V2[3], V2[1], V2[2], V2[0])):
+        engine = make(device, Rule(kind) if kind else None)
+        eh = engine.eh
+        if eh:
+            eh.root = directory
+            eh.reference = Reference(directory, 2, int(reload), 2*int(reload))
+        if reload:
+            cfg = directory / "cfg.json"
+            if not rank:
+                cfg.write_text(json.dumps(dict(resume_source=str(ckpt), initial=False, resume_updates=2)))
+            dist.barrier()
+            os.environ["DRIFT_FILTER_CONFIG"] = str(cfg)
+            runtime.config.cache_clear()
+            FSDPEngine.load_checkpoint(engine, str(ckpt / "actor"), del_local_after_load=False)
+            assert eh.reference.weight is None and eh.counter() == 2
+        for step in range(2 if reload else 1, 3):
+            start = full(engine)[0]
+            for i in range(2):
+                update(engine, device, end_outer=False)
+                if eh:
+                    assert eh.reference.index == i+1
+                    if i == 0:
+                        try:
+                            eh.save(directory, step)
+                        except ValueError:
+                            pass
+                        else:
+                            raise AssertionError("mid-step save")
+            if eh:
+                FSDPEngine.lr_scheduler_step(engine)
+                assert eh.reference.weight is None
+            else:
+                engine.lr_scheduler.step()
+            if kind == V2[0] and step == 1:
+                engine.checkpoint_manager.save_checkpoint(str(ckpt / "actor"), global_step=1)
+                eh.save(ckpt / "actor", 1)
+                dist.barrier()
+            if eh and not rank:
+                row = json.loads((directory / "updates.jsonl").read_text().splitlines()[-1])
+                assert row["rollout_policy_version"] == step-1
+            end = full(engine)[0]
+            if eh and not rank:
+                assert abs(row["norm_cum_actual"] - (end-start).double().norm().item()) < 1e-6
+        if kind is None:
+            baseline = snapshot(engine)
+        elif kind == V2[3]:
+            torch.testing.assert_close(snapshot(engine), baseline, rtol=0, atol=0)
+        elif kind == V2[0]:
+            expected = directory / f"expected-{rank}.pt"
+            state = snapshot(engine), eh.warm
+            if reload:
+                torch.testing.assert_close(state, torch.load(expected, weights_only=True, map_location="cpu"),
+                                           rtol=0, atol=0, check_device=False)
+            else:
+                torch.save(state, expected)
+    if not rank:
+        print("V2_FRESH_RESTORE_PASS" if reload else "V2_FSDP_WRITE_AND_IDENTITY_PASS")
+
+
 def compare(device):
     from verl.workers.engine.fsdp.transformer_impl import FSDPEngine
 
+    test_v2(device, False)
+    test_ppo(device)
     base = make(device, None)
     origin, _ = full(base)
     update(base, device)
@@ -219,7 +325,7 @@ def main():
     gpu = sys.argv[1] == "gpu"
     device = torch.device("cuda", int(os.environ["LOCAL_RANK"])) if gpu else torch.device("cpu")
     if gpu:
-        assert torch.cuda.device_count() == 2
+        assert torch.cuda.device_count() in (2, 8)
         torch.cuda.set_device(device)
     dist.init_process_group("nccl" if gpu else "gloo")
     try:
@@ -232,6 +338,8 @@ def main():
                 flush=True,
             )
         (compare if sys.argv[2] == "write" else reload_test)(device)
+        if sys.argv[2] == "reload":
+            test_v2(device, True)
     finally:
         dist.destroy_process_group()
 

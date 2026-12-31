@@ -1,0 +1,77 @@
+{
+  "run_id": "dasc_4b_s200_4154481",
+  "phase": "formal",
+  "output": "${HPC_HOME}/rlvr/drift/runs/4154481",
+  "rule": {
+    "beta": 0.95,
+    "kappa": 1.8,
+    "low": 0.12,
+    "high": 0.25,
+    "max_change": 0.2,
+    "alpha_max": 1.0,
+    "trials": 5,
+    "history_steps": 50,
+    "reference_smoothing": 0.9
+  },
+  "shape": [
+    151936,
+    2560
+  ],
+  "initial": true,
+  "source_checkpoint_step": 150,
+  "checkpoint_stage": "pre_anomaly",
+  "resume_integrity": "partial_resume",
+  "resume_source": "${HPC_HOME}/rlvr/experiments/qwen3_4b_vanilla_dapo_8k_gsn1_s300_g256_from100/checkpoints/global_step_150",
+  "resume_step": 150,
+  "stop_step": 200,
+  "resume_updates": 2400,
+  "updates_per_step": 16,
+  "ppo_spectrum": false,
+  "train_stop_token_ids": [],
+  "mask267": false,
+  "validation_stop_token_ids": [
+    151643
+  ],
+  "cumulative": true,
+  "train_sha256": "8f924121265c7939514f46ada156d33ca0b31db58fd2bd418dd0a03381b907de",
+  "resolved_sha256": "c0a144649a6accc628abd06d36f283bf1d1e5d4dc7aa973457ef543fa281e32f",
+  "code_commit": "b3758a2e6023c3ecadfdf8c628dae94121920b18",
+  "implementation": "6d10906278032e8c50a82df74acc9626440fa5ec5a26011fb8de6ecb6811de86",
+  "drift_commit": "f7ef9713c371cb884fa5a3706447cff0841fed39",
+  "seed": 42,
+  "threshold_basis": "grouped_ema",
+  "spectral_failure_policy": "abort",
+  "mode": "dasc",
+  "native_eos": 151643,
+  "free_gib": 629,
+  "full_steps": [
+    160,
+    170,
+    180,
+    190,
+    200
+  ],
+  "initialization": "S100 to S150 mean step times geometric sum",
+  "windows": [
+    1,
+    10,
+    20,
+    30,
+    50
+  ],
+  "interval": "ppo_step",
+  "solver": "fp64_eigh",
+  "hardware": [
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB"
+  ],
+  "torch": "2.10.0+cu129",
+  "cuda": "12.9",
+  "config_sha": "ce74ce982284459a8575a36f3fe7604e1ef1ff76b74ee128bffc0c9be7ac051b"
+}

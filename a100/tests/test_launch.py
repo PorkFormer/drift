@@ -45,6 +45,41 @@ class Integration(unittest.TestCase):
                     gate(root, meta, [])
         print("DAPO_CONFIG_PASS")
 
+    def test_cumulative_build(self):
+        from a100.filters import V2
+        from a100.train import ARCHIVED_ARMS
+        from a100.site import ROOT
+        parents = [ROOT / "runs" / x for x in ARCHIVED_ARMS.values()]
+        for kind in V2:
+            cfg, meta = build(Path.cwd(), "formal", kind)
+            self.assertEqual(cfg.trainer.resume_from_path, str(SOURCE))
+            self.assertEqual(meta["stop_step"], 170 if kind == V2[-1] else 200)
+            self.assertEqual(set(cfg.actor_rollout_ref.actor.checkpoint.save_contents),
+                             {"model", "optimizer", "extra"})
+            self.assertEqual((meta["updates_per_step"], cfg.trainer.save_freq), (16, 10))
+            meta.update(target="gsn20", hardware=["NVIDIA A800-SXM4-80GB"]*8)
+            gate(Path.cwd(), meta, parents)
+            with self.assertRaises(ValueError):
+                gate(Path.cwd(), meta, parents[:2])
+
+    def test_mask267(self):
+        root = Path.cwd()
+        base, _ = build(root, "formal", "cumulative_diagnostic")
+        cfg, meta = build(root, "formal", "cumulative_diagnostic", mask267=True)
+        self.assertTrue(meta["mask267"])
+        self.assertFalse(meta["rule"]["enabled"])
+        self.assertTrue(meta["ppo_spectrum"] and meta["cumulative"])
+        self.assertEqual(meta["train_stop_token_ids"], [151643, 151645])
+        self.assertEqual(cfg.trainer.resume_from_path, str(SOURCE))
+        self.assertEqual(cfg.trainer.total_training_steps, 300)
+        self.assertEqual(cfg.trainer.save_freq, 10)
+        base.trainer.experiment_name = cfg.trainer.experiment_name
+        base.actor_rollout_ref.rollout.trace.experiment_name = cfg.trainer.experiment_name
+        self.assertEqual(cfg, base)
+        self.assertEqual((meta["stop_step"], meta["resume_updates"]), (200, 2400))
+        with self.assertRaises(ValueError):
+            build(root, "formal", "vanilla", mask267=True)
+
     def test_join(self):
         out = Path.cwd()
         _, meta = build(out, "smoke", "spectral_soft")

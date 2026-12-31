@@ -118,3 +118,17 @@ class Filters(unittest.TestCase):
                 self.assertAlmostEqual(
                     info["sigma1_proposed"], torch.linalg.svdvals(x)[0].item(), places=6
                 )
+
+    def test_same_candidate(self):
+        for ratio in (0.1, 0.6):
+            delta = torch.diag(torch.tensor([1.0, ratio, 0.01], dtype=torch.float64)).flatten()
+            layout = Slice(0, 9, (3, 3))
+            runs = [
+                filter_update(layout, delta, Rule(k), update=2401)
+                for k in ("vanilla", "spectral_soft", "scalar_matched")
+            ]
+            self.assertIs(runs[0][0], delta)
+            distance = torch.linalg.vector_norm(runs[1][0] - runs[2][0]).item()
+            self.assertEqual(distance > 0, ratio == 0.1)
+            for _, row, _ in runs:
+                self.assertAlmostEqual(row["norm_spectral_minus_scalar"], distance, places=12)

@@ -15,12 +15,20 @@ if [[ $1 != inventory ]]; then
     export APPTAINERENV_DRIFT_ROOT="$root"
 fi
 export TMPDIR="/tmp/drift-$SLURM_JOB_ID"
-mkdir -p "$TMPDIR"
+if [[ ${DRIFT_TARGET:-} == gsn20 && $1 == train ]]; then
+    [[ $node == gsn20 && $SLURM_JOB_PARTITION == gpu5 ]] || exit 64
+    export APPTAINERENV_DRIFT_TARGET=gsn20
+    export APPTAINERENV_SLURM_JOB_PARTITION="$SLURM_JOB_PARTITION"
+    TMPDIR=$(mktemp -d "/tmp/drift-$SLURM_JOB_ID-XXXXXXXX")
+    trap 'rm -rf -- "$TMPDIR/triton" "$TMPDIR/vllm" "$TMPDIR/inductor"' EXIT
+else
+    mkdir -p "$TMPDIR"
+fi
 export APPTAINERENV_PYTHONPATH="$job/source/verl:$job/source:$job/source/analysis:$root"
 export APPTAINERENV_HF_HUB_OFFLINE=1 APPTAINERENV_HF_DATASETS_OFFLINE=1 APPTAINERENV_OMP_NUM_THREADS=1
 export APPTAINERENV_WANDB_MODE=offline APPTAINERENV_PYTHONUNBUFFERED=1
 args=()
-if [[ $1 != eval-smoke && $1 != compare && $1 != fsdp-cpu && $1 != cpu && $1 != inventory ]]; then
+if [[ $1 != roundtrip && $1 != eval-smoke && $1 != compare && $1 != fsdp-cpu && $1 != cpu && $1 != inventory ]]; then
     unset HIP_VISIBLE_DEVICES ROCR_VISIBLE_DEVICES APPTAINERENV_HIP_VISIBLE_DEVICES APPTAINERENV_ROCR_VISIBLE_DEVICES SINGULARITYENV_HIP_VISIBLE_DEVICES SINGULARITYENV_ROCR_VISIBLE_DEVICES
     export APPTAINERENV_TRITON_CACHE_DIR="$TMPDIR/triton" APPTAINERENV_VLLM_CACHE_ROOT="$TMPDIR/vllm"
     export APPTAINERENV_TORCHINDUCTOR_CACHE_DIR="$TMPDIR/inductor"

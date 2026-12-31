@@ -1,0 +1,381 @@
+{
+  "S150": {
+    "baseline": "${HPC_HOME}/rlvr/experiments/qwen3_4b_vanilla_dapo_8k_gsn1_s300_g256_from100/checkpoints/global_step_150",
+    "treatment": "${HPC_HOME}/rlvr/drift/runs/4181550/checkpoints/global_step_200",
+    "draws": 10000,
+    "seed": 42,
+    "MATH128": {
+      "pass@1": {
+        "baseline": 0.615234375,
+        "treatment": 0.591796875,
+        "delta": -0.0234375,
+        "paired_95": [
+          -0.056640625,
+          0.0078125
+        ]
+      },
+      "length": {
+        "baseline": 2659.064453125,
+        "treatment": 3557.607421875,
+        "delta": 898.54296875,
+        "paired_95": [
+          578.438671875,
+          1236.7544921874999
+        ]
+      },
+      "truncation": {
+        "baseline": 0.05078125,
+        "treatment": 0.32421875,
+        "delta": 0.2734375,
+        "paired_95": [
+          0.208984375,
+          0.33984375
+        ]
+      },
+      "valid": {
+        "baseline": 0.9609375,
+        "treatment": 0.76953125,
+        "delta": -0.19140625,
+        "paired_95": [
+          -0.25,
+          -0.13671875
+        ]
+      }
+    },
+    "AIME60": {
+      "pass@1": {
+        "baseline": 0.20833333333333334,
+        "treatment": 0.19583333333333333,
+        "delta": -0.0125,
+        "paired_95": [
+          -0.05416666666666667,
+          0.029166666666666667
+        ]
+      },
+      "length": {
+        "baseline": 4328.745833333333,
+        "treatment": 6418.020833333333,
+        "delta": 2089.275,
+        "paired_95": [
+          1610.0387500000002,
+          2549.6311458333334
+        ]
+      },
+      "truncation": {
+        "baseline": 0.03333333333333333,
+        "treatment": 0.6833333333333333,
+        "delta": 0.65,
+        "paired_95": [
+          0.5541666666666667,
+          0.7375
+        ]
+      },
+      "valid": {
+        "baseline": 0.9541666666666667,
+        "treatment": 0.32083333333333336,
+        "delta": -0.6333333333333333,
+        "paired_95": [
+          -0.7209374999999999,
+          -0.5375
+        ]
+      }
+    }
+  },
+  "Vanilla_S200": {
+    "baseline": "${HPC_HOME}/rlvr/experiments/qwen3_4b_vanilla_dapo_8k_gsn1_s300_g256_from100/checkpoints/global_step_200",
+    "treatment": "${HPC_HOME}/rlvr/drift/runs/4181550/checkpoints/global_step_200",
+    "draws": 10000,
+    "seed": 42,
+    "MATH128": {
+      "pass@1": {
+        "baseline": 0.58984375,
+        "treatment": 0.591796875,
+        "delta": 0.001953125,
+        "paired_95": [
+          -0.02734375,
+          0.033203125
+        ]
+      },
+      "length": {
+        "baseline": 3566.666015625,
+        "treatment": 3557.607421875,
+        "delta": -9.05859375,
+        "paired_95": [
+          -262.513232421875,
+          236.30942382812484
+        ]
+      },
+      "truncation": {
+        "baseline": 0.318359375,
+        "treatment": 0.32421875,
+        "delta": 0.005859375,
+        "paired_95": [
+          -0.03515625,
+          0.044921875
+        ]
+      },
+      "valid": {
+        "baseline": 0.8203125,
+        "treatment": 0.76953125,
+        "delta": -0.05078125,
+        "paired_95": [
+          -0.1015625,
+          0.0
+        ]
+      }
+    },
+    "AIME60": {
+      "pass@1": {
+        "baseline": 0.18333333333333332,
+        "treatment": 0.19583333333333333,
+        "delta": 0.0125,
+        "paired_95": [
+          -0.016666666666666666,
+          0.04583333333333333
+        ]
+      },
+      "length": {
+        "baseline": 6304.333333333333,
+        "treatment": 6418.020833333333,
+        "delta": 113.6875,
+        "paired_95": [
+          -201.7134375,
+          441.0869791666665
+        ]
+      },
+      "truncation": {
+        "baseline": 0.65,
+        "treatment": 0.6833333333333333,
+        "delta": 0.03333333333333333,
+        "paired_95": [
+          -0.025,
+          0.09166666666666666
+        ]
+      },
+      "valid": {
+        "baseline": 0.35,
+        "treatment": 0.32083333333333336,
+        "delta": -0.029166666666666667,
+        "paired_95": [
+          -0.09166666666666666,
+          0.029166666666666667
+        ]
+      }
+    }
+  },
+  "L2_S200": {
+    "baseline": "${HPC_HOME}/rlvr/drift/runs/4164797/checkpoints/global_step_200",
+    "treatment": "${HPC_HOME}/rlvr/drift/runs/4181550/checkpoints/global_step_200",
+    "draws": 10000,
+    "seed": 42,
+    "MATH128": {
+      "pass@1": {
+        "baseline": 0.62890625,
+        "treatment": 0.591796875,
+        "delta": -0.037109375,
+        "paired_95": [
+          -0.07421875,
+          -0.001953125
+        ]
+      },
+      "length": {
+        "baseline": 2462.310546875,
+        "treatment": 3557.607421875,
+        "delta": 1095.296875,
+        "paired_95": [
+          728.05146484375,
+          1479.5423339843749
+        ]
+      },
+      "truncation": {
+        "baseline": 0.017578125,
+        "treatment": 0.32421875,
+        "delta": 0.306640625,
+        "paired_95": [
+          0.23828125,
+          0.376953125
+        ]
+      },
+      "valid": {
+        "baseline": 0.978515625,
+        "treatment": 0.76953125,
+        "delta": -0.208984375,
+        "paired_95": [
+          -0.267578125,
+          -0.154296875
+        ]
+      }
+    },
+    "AIME60": {
+      "pass@1": {
+        "baseline": 0.21666666666666667,
+        "treatment": 0.19583333333333333,
+        "delta": -0.020833333333333332,
+        "paired_95": [
+          -0.05,
+          0.0125
+        ]
+      },
+      "length": {
+        "baseline": 4328.858333333334,
+        "treatment": 6418.020833333333,
+        "delta": 2089.1625,
+        "paired_95": [
+          1681.7257291666667,
+          2488.4624999999996
+        ]
+      },
+      "truncation": {
+        "baseline": 0.016666666666666666,
+        "treatment": 0.6833333333333333,
+        "delta": 0.6666666666666666,
+        "paired_95": [
+          0.5790625000000001,
+          0.75
+        ]
+      },
+      "valid": {
+        "baseline": 0.975,
+        "treatment": 0.32083333333333336,
+        "delta": -0.6541666666666667,
+        "paired_95": [
+          -0.7375,
+          -0.5666666666666667
+        ]
+      }
+    }
+  },
+  "S181_200": {
+    "vanilla": {
+      "reward": -0.2272484317421,
+      "entropy": 1.484172821044,
+      "grad": 1.8357206202095,
+      "truncation": 0.290185546875,
+      "length": 4707.948779296
+    },
+    "L2": {
+      "reward": 0.03885052313562483,
+      "entropy": 0.6028439626097679,
+      "grad": 0.24516173279844225,
+      "truncation": 0.030517578125,
+      "length": 4025.8505615234376,
+      "dominant": 0.01337890625,
+      "acceptance": 0.4820638020833333,
+      "unmapped_trajectories": 0.0,
+      "continued_trajectories": 0.0
+    },
+    "direction10": {
+      "reward": -0.21314986441284417,
+      "entropy": 1.7086625754833222,
+      "grad": 2.1307112368755043,
+      "truncation": 0.26767578125,
+      "length": 4474.252392578125,
+      "dominant": 0.0,
+      "acceptance": 0.4828125,
+      "unmapped_trajectories": 0.0,
+      "continued_trajectories": 447.7
+    },
+    "radius": {
+      "reward": -0.23085555657744408,
+      "entropy": 1.7266934096813202,
+      "grad": 1.9585424788296222,
+      "truncation": 0.28701171875,
+      "length": 4533.194873046875,
+      "dominant": 2.44140625e-05,
+      "acceptance": 0.4806640625,
+      "unmapped_trajectories": 0.0,
+      "continued_trajectories": 539.85
+    }
+  },
+  "projection": {
+    "mode": "direction10",
+    "window": 10,
+    "threshold": 1.95,
+    "strength": 0.5,
+    "triggers": 27,
+    "activated": true
+  },
+  "Radius_S200": {
+    "baseline": "${HPC_HOME}/rlvr/drift/runs/4168621/checkpoints/global_step_200",
+    "treatment": "${HPC_HOME}/rlvr/drift/runs/4181550/checkpoints/global_step_200",
+    "draws": 10000,
+    "seed": 42,
+    "MATH128": {
+      "pass@1": {
+        "baseline": 0.611328125,
+        "treatment": 0.591796875,
+        "delta": -0.01953125,
+        "paired_95": [
+          -0.052734375,
+          0.01171875
+        ]
+      },
+      "length": {
+        "baseline": 3462.458984375,
+        "treatment": 3557.607421875,
+        "delta": 95.1484375,
+        "paired_95": [
+          -132.99794921875,
+          327.80146484375
+        ]
+      },
+      "truncation": {
+        "baseline": 0.314453125,
+        "treatment": 0.32421875,
+        "delta": 0.009765625,
+        "paired_95": [
+          -0.025390625,
+          0.046875
+        ]
+      },
+      "valid": {
+        "baseline": 0.86328125,
+        "treatment": 0.76953125,
+        "delta": -0.09375,
+        "paired_95": [
+          -0.14453125,
+          -0.044921875
+        ]
+      }
+    },
+    "AIME60": {
+      "pass@1": {
+        "baseline": 0.19583333333333333,
+        "treatment": 0.19583333333333333,
+        "delta": 0.0,
+        "paired_95": [
+          -0.041666666666666664,
+          0.04583333333333333
+        ]
+      },
+      "length": {
+        "baseline": 5659.320833333333,
+        "treatment": 6418.020833333333,
+        "delta": 758.7,
+        "paired_95": [
+          342.30458333333337,
+          1178.9414583333332
+        ]
+      },
+      "truncation": {
+        "baseline": 0.5166666666666667,
+        "treatment": 0.6833333333333333,
+        "delta": 0.16666666666666666,
+        "paired_95": [
+          0.0875,
+          0.24583333333333332
+        ]
+      },
+      "valid": {
+        "baseline": 0.4875,
+        "treatment": 0.32083333333333336,
+        "delta": -0.16666666666666666,
+        "paired_95": [
+          -0.25,
+          -0.0875
+        ]
+      }
+    }
+  },
+  "interpretation": "Historical comparisons only. Vanilla retained Adam state. L2 used Mask267 and dual EOS."
+}

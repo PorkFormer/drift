@@ -51,6 +51,29 @@ def main():
             lo, hi = edges[rank : rank + 2]
             part = u.flatten()[lo:hi]
             layout = Slice(lo, hi - lo, u.shape, dist.group.WORLD)
+            from a100.ppo_spectrum import gram, spectrum
+
+            splits = sorted({edge // 7 for edge in edges if edge % 7})
+            g = gram(layout, torch.zeros_like(part.float()), part.float(), splits)
+            if not rank:
+                exact = u.float().double()
+                torch.testing.assert_close(g, exact.T @ exact)
+                d, v = spectrum(g, None)
+                assert abs(d["ppo_sigma1"] - torch.linalg.svdvals(exact)[0].item()) < 1e-10
+                assert abs(spectrum(g, -v)[0]["ppo_right_cosine"] - 1) < 1e-10
+            from a100.cumulative import apply
+            from a100.filters import V2
+            for kind in V2:
+                prev = .8 * u.float().flatten()
+                candidate = u.float().flatten()
+                local = candidate[lo:hi].clone()
+                layout.split_rows = splits
+                info, _ = apply(layout, prev[lo:hi], local, torch.zeros_like(local), Rule(kind),
+                                None, 1, False)
+                dense, _ = apply(Slice(0, 77, u.shape), prev, candidate, torch.zeros_like(prev),
+                                 Rule(kind), None, 1, False)
+                torch.testing.assert_close(local, candidate[lo:hi], rtol=1e-4, atol=2e-5)
+                assert abs(dense["rho_cum_after"]-info["rho_cum_after"]) < 1e-5
             spec = ref.spectral_filter(u.numpy())
             for kind, expected in (
                 ("spectral_soft", spec),

@@ -5,9 +5,9 @@
 | 实验 | 训练干预 | 记录 |
 |---|---|---|
 | Fixed L2，4164797 | Actor 计算策略损失前屏蔽异常尾端 | [配置](fixed_l2/config.json) · [S151–200](fixed_l2/stability.csv) · [固定评测对 Vanilla S200](fixed_l2/vs_vanilla.json) |
-| Directional Accumulation Constraint，4181550 | 每个 PPO 步结束时修正全局净位移 | [配置](direction10/config.json) · [S151–166](direction10/stability.csv) · [逐步投影](direction10/direction.jsonl) |
+| Directional Accumulation Constraint，4181550 | 每个 PPO 步结束时修正全局净位移 | [配置](direction10/config.json) · [S151–200](direction10/stability.csv) · [逐步投影](direction10/direction.jsonl) |
 
-方向实验快照截至 S166，S161 首次投影。配置中的哈希指向当时的运行包。评测差异同时受到采样、优化器及终止策略影响。当前目录仅保存汇总数据，未包含权重、原始回答、训练样本或凭据。
+方向实验在 S161 首次投影，到 S200 共投影 27 次。见[完整评测](../constraints/dac/effect.json)。配置中的哈希指向当时的运行包。评测差异同时受到采样、优化器及终止策略影响。当前目录仅保存汇总数据，未包含权重、原始回答、训练样本或凭据。
 
 ## Fixed L2
 

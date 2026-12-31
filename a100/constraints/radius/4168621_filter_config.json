@@ -1,0 +1,83 @@
+{
+  "run_id": "base_radius_4168621",
+  "phase": "formal",
+  "output": "${HPC_HOME}/rlvr/drift/runs/4168621",
+  "rule": {
+    "kind": "cumulative_diagnostic",
+    "enabled": false,
+    "tau": 0.8,
+    "alpha": 0.5,
+    "sigma_floor": 0.0,
+    "iterations": 64,
+    "tolerance": 0.0001,
+    "seed": 20261217
+  },
+  "shape": [
+    151936,
+    2560
+  ],
+  "initial": true,
+  "source_checkpoint_step": 150,
+  "checkpoint_stage": "pre_anomaly",
+  "resume_integrity": "partial_resume",
+  "resume_source": "${HPC_HOME}/rlvr/experiments/qwen3_4b_vanilla_dapo_8k_gsn1_s300_g256_from100/checkpoints/global_step_150",
+  "resume_step": 150,
+  "stop_step": 200,
+  "resume_updates": 0,
+  "updates_per_step": 16,
+  "ppo_spectrum": true,
+  "train_stop_token_ids": [],
+  "mask267": false,
+  "validation_stop_token_ids": [
+    151643
+  ],
+  "cumulative": true,
+  "train_sha256": "8f924121265c7939514f46ada156d33ca0b31db58fd2bd418dd0a03381b907de",
+  "resolved_sha256": "c0a144649a6accc628abd06d36f283bf1d1e5d4dc7aa973457ef543fa281e32f",
+  "code_commit": "b3758a2e6023c3ecadfdf8c628dae94121920b18",
+  "implementation": "66b17638045f50d80d6675885f8ee48b294997bd8b5f04ca0d991aa9b78baded",
+  "drift_commit": "860f033ccb9ae671d8ef34f023d51a99a58d9071",
+  "seed": 42,
+  "threshold_basis": "global_253_fixed",
+  "spectral_failure_policy": "verified_gram_fallback",
+  "smoke_implementation": "4ea915eb487940ce508e05990a086fcba4392f4b7ff5069a07fe417a7051eb24",
+  "mode": "base_radius",
+  "target": "gsn20",
+  "fresh_adam": true,
+  "native_eos": 151643,
+  "tail_mask": false,
+  "base": "${HPC_HOME}/models/Qwen3-4B-Base",
+  "radius": 3.47,
+  "windows": [
+    1,
+    5,
+    10,
+    15,
+    20,
+    50
+  ],
+  "projection_interval": "adamw_update",
+  "hardware": [
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB",
+    "NVIDIA A800-SXM4-80GB"
+  ],
+  "memory_bytes": [
+    85174583296,
+    85174583296,
+    85174583296,
+    85174583296,
+    85174583296,
+    85174583296,
+    85174583296,
+    85174583296
+  ],
+  "torch": "2.10.0+cu129",
+  "cuda": "12.9",
+  "config_sha": "b02fcf2886e85847302733e41e22ea9d1d65395ef6f664fa81f113aa302468e9"
+}

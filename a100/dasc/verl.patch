@@ -1,0 +1,188 @@
+--- a/verl/verl/workers/engine/fsdp/transformer_impl.py
++++ b/verl/verl/workers/engine/fsdp/transformer_impl.py
+@@ -189,6 +189,8 @@
+         """
+         # This is used to import external_lib into the huggingface systems
+         self._build_model_optimizer()
++        from a100.dasc import runtime
++        self.eh = runtime.attach(self)
+ 
+         self.checkpoint_manager = FSDPCheckpointManager(
+             model=self.module,
+@@ -691,6 +693,10 @@
+         if isinstance(grad_norm, DTensor):
+             grad_norm = grad_norm.full_tensor()
+ 
++        if self.eh is not None:
++            self.eh.outer = self.lr_scheduler.last_epoch + 1
++            self.eh.before()
++
+         if scaler is not None:
+             # scaler handles inf/nan skipping internally via _check_inf_per_device.
+             scaler.step(self.optimizer)
+@@ -702,6 +708,9 @@
+                 self.optimizer.zero_grad()
+             else:
+                 self.optimizer.step()
++
++        if self.eh is not None:
++            self.eh.after()
+ 
+         if self._qat_enabled:
+             from verl.utils.qat.core import invalidate_all_scales
+@@ -714,6 +723,8 @@
+         """
+         Advance FSDP scheduler and return updated learning rate.
+         """
++        if self.eh is not None:
++            self.eh.finish_actor()
+         self.lr_scheduler.step()
+         lr = self.lr_scheduler.get_last_lr()[0]  # only return the first group
+         return lr
+@@ -764,6 +773,8 @@
+         self.checkpoint_manager.save_checkpoint(
+             local_path=local_path, hdfs_path=hdfs_path, global_step=global_step, max_ckpt_to_keep=max_ckpt_to_keep
+         )
++        if self.eh is not None:
++            self.eh.save(local_path, global_step)
+ 
+         torch.distributed.barrier()
+         if self._is_offload_param:
+@@ -783,6 +794,9 @@
+         self.checkpoint_manager.load_checkpoint(
+             local_path=local_path, hdfs_path=hdfs_path, del_local_after_load=del_local_after_load
+         )
++        if self.eh is not None:
++            from a100.dasc import runtime
++            runtime.restore(self, local_path)
+ 
+         torch.distributed.barrier()
+         if self._is_offload_param:
+@@ -1078,6 +1092,9 @@
+             data=micro_batch, key="calculate_sum_pi_squared", default=False
+         )
+         distillation_use_topk = tu.get_non_tensor_data(data=micro_batch, key="distillation_use_topk", default=False)
++        from a100 import policy_support, runtime
++        policy_cfg = runtime.config() if self.eh is not None else {}
++        mask267 = policy_support.check_path(policy_cfg, use_remove_padding, use_fused_kernels)
+
+         if calculate_sum_pi_squared and use_fused_kernels:
+             raise NotImplementedError(
+@@ -1112,6 +1129,8 @@
+             else:
+                 logits_rmpad = output.logits.squeeze(0)  # (total_nnz, vocab_size)
+                 logits_rmpad.div_(temperature_rmpad.clamp(min=1e-8).unsqueeze(-1).to(logits_rmpad.dtype))
++                if mask267:
++                    policy_support.apply(logits_rmpad, input_ids_rmpad_rolled, policy_cfg)
+
+                 # if use_sp: ((total_nnz / sp) + pad) ; if not use_sp: (batch, seqlen)
+                 inplace_backward = True
+--- a/verl/verl/experimental/probe_credit/dapo_trainer.py
++++ b/verl/verl/experimental/probe_credit/dapo_trainer.py
+@@ -533,6 +533,8 @@
+             with marked_timer("old_log_prob", timing_raw, color="blue"):
+                 old_log_prob, old_log_prob_mfu = self._compute_old_log_prob(batch)
+                 entropys = old_log_prob.batch.pop("entropys")
++                from a100.dasc import runtime
++                runtime.tails.watch(self, batch, runtime.config(), entropy=entropys)
+                 actor_config = self.config.actor_rollout_ref.actor
+                 entropy_agg = agg_loss(
+                     loss_mat=entropys,
+@@ -568,5 +568,7 @@
+                 batch = self._compute_probe_credit_advantage(batch, metrics)
+         with self._profile_candidate_stage("actor_update", actor_metadata):
+             with marked_timer("update_actor", timing_raw, color="red"):
++                from a100.dasc import runtime
++                runtime.tails.watch(self, batch, runtime.config())
+                 actor_output = self._update_actor(batch)
+         return batch, actor_output
+@@ -648,6 +648,7 @@
+             config=OmegaConf.to_container(self.config, resolve=True),
+         )
+         self.global_steps = 0
++        from a100.dasc import runtime
+         self._load_checkpoint()
+         self._publish_rollout_policy_version(self.global_steps)
+         current_epoch = self.global_steps // len(self.train_dataloader)
+@@ -675,6 +676,8 @@
+         for epoch in range(current_epoch, self.config.trainer.total_epochs):
+             for batch_dict in self.train_dataloader:
+                 candidate = DataProto.from_single_dict(batch_dict)
++                if self.global_steps == runtime.config()["resume_step"] + 1 and not num_gen_batches:
++                    runtime.first_batch(self.train_dataloader, len(candidate))
+                 generated_prompt_count = len(candidate)
+                 total_generated_prompt_count += generated_prompt_count
+                 candidate.meta_info["temperature"] = self.config.actor_rollout_ref.rollout.temperature
+@@ -751,6 +751,7 @@
+                         timing_raw,
+                         num_gen_batches,
+                     )
++                    runtime.tails.watch(self, candidate, runtime.config(), candidate=num_gen_batches)
+                     metric_name = self._effective_filter_metric()
+                     self._capture_nondeterminism_boundary(
+                         2,
+@@ -889,6 +892,7 @@
+                         batch, correction_metrics = compute_rollout_correction_and_add_to_batch(
+                             batch, rollout_corr_config
+                         )
+                         metrics.update(correction_metrics)
++                    runtime.actor_boundary(self, batch)
+                     batch, actor_output = self._compute_advantage_and_actor_update(batch, metrics, timing_raw)
+                     metrics.update(reduce_metrics(actor_output.meta_info["metrics"]))
+@@ -904,7 +907,7 @@
+                         redundant_time=self.config.trainer.esi_redundant_time,
+                     )
+                     if self.config.trainer.save_freq > 0 and (
+-                        is_last_step or self.global_steps % self.config.trainer.save_freq == 0 or esi_close
++                        runtime.at_end(self.global_steps) or is_last_step or self.global_steps % self.config.trainer.save_freq == 0 or esi_close
+                     ):
+                         with marked_timer("save_checkpoint", timing_raw, color="green"):
+                             self._save_checkpoint()
+@@ -943,11 +946,12 @@
+                         batch=batch, timing_raw=timing_raw, n_gpus=self.resource_pool_manager.get_n_gpus()
+                     )
+                 )
++                runtime.record(self.global_steps, metrics, batch)
+                 self._flush_step_profile(timing_raw, metrics)
+                 logger.log(data=metrics, step=self.global_steps)
+                 progress_bar.update(1)
+                 self.max_steps_duration = max(self.max_steps_duration, timing_raw["step"])
+-                if self._profile_should_stop_after_step():
++                if runtime.at_end(self.global_steps) or self._profile_should_stop_after_step():
+                     actor_rollout_wg = getattr(self, "actor_rollout_wg", None)
+                     if hasattr(actor_rollout_wg, "async_calls_finalize_fn_exec"):
+                         actor_rollout_wg.async_calls_finalize_fn_exec(blocking=True)
+--- a/verl/verl/utils/checkpoint/fsdp_checkpoint_manager.py
++++ b/verl/verl/utils/checkpoint/fsdp_checkpoint_manager.py
+@@ -183,4 +183,6 @@
+                 local_optim_path = copy_to_local(remote_optim_path)
+                 optimizer_state_dict = torch.load(local_optim_path, weights_only=False)
+                 self.optimizer.load_state_dict(optimizer_state_dict)
++                from a100.restore import check_moments
++                check_moments(self.optimizer, optimizer_state_dict)
+                 log_with_rank(f"Loaded optimizer from {remote_optim_path}", rank=self.rank, logger=logger)
+--- a/verl/verl/workers/rollout/vllm_rollout/utils.py
++++ b/verl/verl/workers/rollout/vllm_rollout/utils.py
+@@ -330,8 +330,12 @@
+         )
++        self._eh_verified = False
+         receiver.receive_weights(
+             on_bucket_received=lambda weights: self._update_weights(
+                 weights, peft_config=peft_config, base_sync_done=base_sync_done
+             )
+         )
++        from a100.runtime import config
++        if (config()["phase"] != "formal" or config().get("cumulative")) and not self._eh_verified:
++            raise RuntimeError("missing rollout embedding transfer")
+-
++
+         if self._is_qat_model:
+@@ -380,5 +384,7 @@
+                 logger.info("Loading standard weights (non-FP8, async)")
+                 for model in self._iter_all_models():
+                     model.load_weights(weights)
++                    from a100.restore import audit_bucket
++                    self._eh_verified |= audit_bucket(model, weights)
+-
++
+     def _get_zmq_handle(self) -> str:
